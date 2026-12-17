@@ -307,3 +307,60 @@ test_that("write_mode is ignored when file = '' (returns visibly)", {
   expect_true(result$visible)
   expect_equal(result$value, "<div>hello</div>")
 })
+
+test_that("flat renderer matches node-by-node rendering on a mixed tree", {
+  node <- tag_list(
+    doctype(),
+    tags$div(
+      class = c("a", "b"),
+      id = NULL,
+      hidden = NA,
+      checked = TRUE,
+      off = FALSE,
+      title = "say \"hi\" & <bye>",
+      "a < b & c",
+      3.5,
+      NA,
+      tags$br(),
+      raw_html("<em>raw</em>"),
+      tag_list(x = tags$i("named"), "y&"),
+      list(tags$li("1"), list(tags$li("2")))
+    )
+  )
+
+  expect_equal(
+    render(node),
+    paste0(
+      "<!DOCTYPE html>",
+      "<div class=\"a b\" hidden checked title=\"say &quot;hi&quot; &amp; &lt;bye&gt;\">",
+      "a &lt; b &amp; c3.5NA<br /><em>raw</em><i>named</i>y&amp;",
+      "<li>1</li><li>2</li></div>"
+    )
+  )
+})
+
+test_that("render falls back to user S3 methods for unknown child classes", {
+  render.my_widget <- function(x, ...) "<widget/>"
+  registerS3method(
+    "render",
+    "my_widget",
+    render.my_widget,
+    envir = asNamespace("hypertext")
+  )
+  w <- structure("ignored", class = "my_widget")
+  expect_equal(render(tags$div(w)), "<div><widget/></div>")
+})
+
+test_that("grep pre-filter escapes every special character and skips clean text", {
+  expect_equal(render(tags$p("it's")), "<p>it&#39;s</p>")
+  expect_equal(render(tags$p("\"q\"")), "<p>&quot;q&quot;</p>")
+  expect_equal(render(tags$p("a>b")), "<p>a&gt;b</p>")
+  expect_equal(
+    render(tags$p(title = "plain", "plain")),
+    '<p title="plain">plain</p>'
+  )
+})
+
+test_that("render errors on multi-element text children", {
+  expect_error(render(tags$p(c("a", "b"))), "length 1")
+})
