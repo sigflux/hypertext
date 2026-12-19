@@ -320,13 +320,15 @@ doctype <- function() {
 
 #' Attribute pieces for the flat renderer
 #'
-#' Same rules as `.render_attrs()`, but returns unjoined pieces. Values
-#' that need escaping are named `"ESC"` and escaped later in one batch.
+#' Same rules as `.render_attrs()`, but returns unjoined pieces as a list
+#' to be flattened once by `.render_flat()`. Values that need escaping are
+#' named `"ESC"` and escaped later in one batch.
 #'
 #' @param attrs Named list /// Required.
 #'              Attribute values.
 #'
-#' @return Character vector of pieces, or `NULL`.
+#' @return List whose elements are character vectors or `NULL`, or `NULL`
+#'         when `attrs` is empty.
 #'
 #' @keywords internal
 #'
@@ -361,43 +363,46 @@ doctype <- function() {
     )
   }
 
-  unlist(out)
+  out
 }
 
-#' Walk a node tree into a flat character vector of HTML pieces
+#' Walk a node tree into nested lists of HTML pieces
 #'
-#' Pieces named `"ESC"` are user text that may need HTML escaping.
-#' Unknown classes fall back to `render()` so user S3 methods keep working.
+#' Pieces named `"ESC"` are user text or attribute values that may need
+#' HTML escaping. Unknown classes fall back to `render()` so user S3
+#' methods keep working. Returning a nested list avoids `O(depth^2)`
+#' copying during recursion; `.render_flat()` flattens the result once
+#' with `unlist()`.
 #'
 #' @param x Node, text, raw HTML, or list of these /// Required.
 #'
-#' @return Character vector of pieces.
+#' @return Nested list of character vectors (and `NULL`s), or a character
+#'         vector.
 #'
 #' @keywords internal
 #'
 #' @noRd
 .html_pieces <- function(x) {
   if (inherits(x, "hypertext.tag")) {
-    head <- c("<", x$tag, .attr_pieces(x$attrs))
+    attrs <- .attr_pieces(x$attrs)
 
     if (identical(x$tag_type, "void")) {
-      pieces <- c(head, " />")
-      return(pieces)
+      return(list("<", x$tag, attrs, " />"))
     }
 
-    children <- unlist(lapply(X = unname(x$children), FUN = .html_pieces))
-    pieces <- c(head, ">", children, "</", x$tag, ">")
-    return(pieces)
+    children <- if (length(x$children)) {
+      lapply(X = unname(x$children), FUN = .html_pieces)
+    }
+
+    return(list("<", x$tag, attrs, ">", children, "</", x$tag, ">"))
   }
 
   if (inherits(x, "hypertext.raw")) {
-    pieces <- as.character(x)
-    return(pieces)
+    return(as.character(x))
   }
 
   if (inherits(x, "hypertext.tag.list") || (is.list(x) && !is.object(x))) {
-    pieces <- unlist(lapply(X = unname(x), FUN = .html_pieces))
-    return(pieces)
+    return(lapply(X = unname(x), FUN = .html_pieces))
   }
 
   if (is.atomic(x) && !is.object(x)) {
@@ -408,14 +413,13 @@ doctype <- function() {
         call. = FALSE
       )
     }
-    pieces <- c(ESC = as.character(x))
-    return(pieces)
+    return(c(ESC = as.character(x)))
   }
 
   unname(render(x))
 }
 
-#' Render a node tree in one pass: walk, batch-escape, collapse once
+#' Render a node tree in one pass: walk, flatten once, batch-escape, collapse
 #'
 #' Only `ESC` pieces that actually contain a special character are
 #' passed to `.escape_html()`.
@@ -428,7 +432,10 @@ doctype <- function() {
 #'
 #' @noRd
 .render_flat <- function(x) {
-  out <- .html_pieces(x)
+  out <- unlist(.html_pieces(x))
+  if (is.null(out)) {
+    return("")
+  }
   esc <- names(out) == "ESC"
   esc[esc] <- grepl("[&<>\"']", out[esc], perl = TRUE)
   out[esc] <- .escape_html(out[esc])
