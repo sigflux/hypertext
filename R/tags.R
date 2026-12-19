@@ -316,6 +316,125 @@ doctype <- function() {
   out
 }
 
+# -- flat rendering --------------------------------------------------
+
+#' Attribute pieces for the flat renderer
+#'
+#' Same rules as `.render_attrs()`, but returns unjoined pieces. Values
+#' that need escaping are named `"ESC"` and escaped later in one batch.
+#'
+#' @param attrs Named list /// Required.
+#'              Attribute values.
+#'
+#' @return Character vector of pieces, or `NULL`.
+#'
+#' @keywords internal
+#'
+#' @noRd
+.attr_pieces <- function(attrs) {
+  n <- length(attrs)
+  if (identical(n, 0L)) {
+    return(NULL)
+  }
+
+  nms <- names(attrs)
+  out <- vector(mode = "list", length = n)
+
+  for (i in seq_len(n)) {
+    val <- attrs[[i]]
+
+    if (is.null(val) || isFALSE(val)) {
+      next
+    }
+
+    if (isTRUE(val) || (length(val) == 1L && is.na(val))) {
+      out[[i]] <- c(" ", nms[[i]])
+      next
+    }
+
+    out[[i]] <- c(
+      " ",
+      nms[[i]],
+      "=\"",
+      ESC = paste(as.character(val), collapse = " "),
+      "\""
+    )
+  }
+
+  unlist(out)
+}
+
+#' Walk a node tree into a flat character vector of HTML pieces
+#'
+#' Pieces named `"ESC"` are user text that may need HTML escaping.
+#' Unknown classes fall back to `render()` so user S3 methods keep working.
+#'
+#' @param x Node, text, raw HTML, or list of these /// Required.
+#'
+#' @return Character vector of pieces.
+#'
+#' @keywords internal
+#'
+#' @noRd
+.html_pieces <- function(x) {
+  if (inherits(x, "hypertext.tag")) {
+    head <- c("<", x$tag, .attr_pieces(x$attrs))
+
+    if (identical(x$tag_type, "void")) {
+      pieces <- c(head, " />")
+      return(pieces)
+    }
+
+    children <- unlist(lapply(X = unname(x$children), FUN = .html_pieces))
+    pieces <- c(head, ">", children, "</", x$tag, ">")
+    return(pieces)
+  }
+
+  if (inherits(x, "hypertext.raw")) {
+    pieces <- as.character(x)
+    return(pieces)
+  }
+
+  if (inherits(x, "hypertext.tag.list") || (is.list(x) && !is.object(x))) {
+    pieces <- unlist(lapply(X = unname(x), FUN = .html_pieces))
+    return(pieces)
+  }
+
+  if (is.atomic(x) && !is.object(x)) {
+    if (!identical(length(x), 1L)) {
+      stop(
+        "text children must be length 1, got length ",
+        length(x),
+        call. = FALSE
+      )
+    }
+    pieces <- c(ESC = as.character(x))
+    return(pieces)
+  }
+
+  unname(render(x))
+}
+
+#' Render a node tree in one pass: walk, batch-escape, collapse once
+#'
+#' Only `ESC` pieces that actually contain a special character are
+#' passed to `.escape_html()`.
+#'
+#' @param x Node, text, raw HTML, or list of these /// Required.
+#'
+#' @return String.
+#'
+#' @keywords internal
+#'
+#' @noRd
+.render_flat <- function(x) {
+  out <- .html_pieces(x)
+  esc <- names(out) == "ESC"
+  esc[esc] <- grepl("[&<>\"']", out[esc], perl = TRUE)
+  out[esc] <- .escape_html(out[esc])
+  paste(out, collapse = "")
+}
+
 # -- rendering -------------------------------------------------------
 
 .maybe_write <- function(
@@ -396,27 +515,7 @@ render.hypertext.tag <- function(
   write_mode = c("overwrite", "append"),
   ...
 ) {
-  attr_str <- .render_attrs(x$attrs)
-  is_void <- identical(x$tag_type, "void")
-
-  if (is_void) {
-    html <- paste0("<", x$tag, attr_str, " />")
-
-    return(
-      .maybe_write(html = html, file = file, write_mode = write_mode)
-    )
-  }
-
-  inner <- paste(
-    vapply(
-      X = x$children,
-      FUN = render,
-      FUN.VALUE = character(1L)
-    ),
-    collapse = ""
-  )
-
-  html <- paste0("<", x$tag, attr_str, ">", inner, "</", x$tag, ">")
+  html <- .render_flat(x)
 
   .maybe_write(html = html, file = file, write_mode = write_mode)
 }
@@ -455,14 +554,7 @@ render.list <- function(
   write_mode = c("overwrite", "append"),
   ...
 ) {
-  html <- paste(
-    vapply(
-      X = x,
-      FUN = render,
-      FUN.VALUE = character(1L)
-    ),
-    collapse = ""
-  )
+  html <- .render_flat(x)
 
   .maybe_write(html = html, file = file, write_mode = write_mode)
 }
