@@ -1,54 +1,5 @@
-#' A Variation of `base::list()`
-#'
-#' @param ... Objects /// Optional.
-#'            These are the elements to be contained by the list.
-#'            Can be named, unnamed, or a mix of the two.
-#'
-#' @return List with `...` as elements.
-#'
-#' @keywords internal
-#'
-#' @noRd
-.list2 <- function(...) {
-  ellipsis_length <- ...length()
-
-  if (identical(ellipsis_length, 0L)) {
-    return(list())
-  }
-
-  has_trailing_comma <- identical(
-    substitute(expr = ...())[[ellipsis_length]],
-    quote(expr = )
-  )
-
-  if (!has_trailing_comma) {
-    return(list(...))
-  }
-
-  if (identical(ellipsis_length, 1L)) {
-    return(list())
-  }
-
-  ellipsis_names <- ...names()[-ellipsis_length]
-  ellipsis_length <- ellipsis_length - 1L
-
-  out <- vector(mode = "list", length = ellipsis_length)
-
-  for (idx in seq_len(ellipsis_length)) {
-    value <- ...elt(idx)
-
-    if (is.null(value)) {
-      out[idx] <- list(NULL)
-      next
-    }
-
-    out[[idx]] <- value
-  }
-
-  names(out) <- ellipsis_names
-
-  out
-}
+#' @useDynLib hypertext, .registration = TRUE
+NULL
 
 # -- html escaping ---------------------------------------------------
 
@@ -64,12 +15,7 @@
 #'
 #' @noRd
 .escape_html <- function(x) {
-  x <- gsub("&", "&amp;", x, fixed = TRUE)
-  x <- gsub("<", "&lt;", x, fixed = TRUE)
-  x <- gsub(">", "&gt;", x, fixed = TRUE)
-  x <- gsub("\"", "&quot;", x, fixed = TRUE)
-  x <- gsub("'", "&#39;", x, fixed = TRUE)
-  x
+  .Call(C_escape_html, x)
 }
 
 # -- attribute rendering ---------------------------------------------
@@ -91,71 +37,10 @@
 #'
 #' @noRd
 .render_attrs <- function(attrs) {
-  pieces <- unlist(.attr_pieces(attrs))
-  if (is.null(pieces)) {
-    return("")
-  }
-  esc <- names(pieces) == "ESC"
-  esc[esc] <- grepl("[&<>\"']", pieces[esc], perl = TRUE)
-  pieces[esc] <- .escape_html(pieces[esc])
-  paste(pieces, collapse = "")
+  .Call(C_render_attrs, attrs)
 }
 
 # -- node constructors -----------------------------------------------
-
-#' Construct a `hypertext.tag` node from a pre-collected `dots` list
-#'
-#' Internal helper shared by [tag()] and `.make_tag()`. Expects `tag_type`
-#' to already be validated (`"normal"` or `"void"`).
-#'
-#' @param tag_name String /// Required.
-#'                 The HTML element name.
-#'
-#' @param dots List /// Required.
-#'             Already-collected attributes (named) and children (unnamed).
-#'
-#' @param tag_type String /// Required.
-#'                 Validated tag type: `"normal"` or `"void"`.
-#'
-#' @return List of class `"hypertext.tag"`.
-#'
-#' @keywords internal
-#'
-#' @noRd
-.new_tag <- function(
-  tag_name,
-  dots,
-  tag_type
-) {
-  nms <- names(dots)
-  if (is.null(nms)) {
-    attrs <- list()
-    children <- switch(
-      EXPR = tag_type,
-      normal = .flatten_children(dots),
-      void = list()
-    )
-  } else {
-    attrs_lgl <- nzchar(nms)
-    attrs <- dots[attrs_lgl]
-    children <- switch(
-      EXPR = tag_type,
-      # flatten any bare lists among children so users can splice
-      normal = .flatten_children(dots[!attrs_lgl]),
-      void = list()
-    )
-  }
-
-  out <- list(
-    tag = tag_name,
-    attrs = attrs,
-    children = children,
-    tag_type = tag_type
-  )
-  class(out) <- "hypertext.tag"
-
-  out
-}
 
 #' Create an HTML element node
 #'
@@ -197,11 +82,7 @@ tag <- function(
 ) {
   tag_type <- match.arg(arg = tag_type)
 
-  .new_tag(
-    tag_name = tag_name,
-    dots = list(...),
-    tag_type = tag_type
-  )
+  .External(C_ext_tag, tag_name, tag_type, ...)
 }
 
 #' Create a tag list (sibling container)
@@ -218,15 +99,7 @@ tag <- function(
 #' render(tl)
 #' @export
 tag_list <- function(...) {
-  dots <- .list2(...)
-
-  children <- Filter(
-    f = Negate(is.null),
-    x = dots
-  )
-  class(children) <- c("hypertext.tag.list", "list")
-
-  children
+  .External(C_ext_tag_list, ...)
 }
 
 #' Mark a string as raw HTML
@@ -288,309 +161,10 @@ doctype <- function() {
 #'
 #' @noRd
 .flatten_children <- function(x) {
-  n <- length(x)
-  if (n == 0L) {
-    return(list())
-  }
-
-  # fast path for single child (most leaf tags + tags$tbody(lapply(...)))
-  if (n == 1L) {
-    el <- .subset2(x, 1L)
-    if (is.null(el)) {
-      return(list())
-    }
-
-    if (is.list(el) && !is.object(el)) {
-      return(.flatten_children(el))
-    }
-
-    return(list(el))
-  }
-
-  # fast path when already flat (no NULLs or plain lists)
-  needs_flatten <- FALSE
-  for (i in seq_len(n)) {
-    el <- .subset2(x, i)
-    if (is.null(el) || (is.list(el) && !is.object(el))) {
-      needs_flatten <- TRUE
-      break
-    }
-  }
-
-  if (!needs_flatten) {
-    if (!is.null(names(x))) {
-      names(x) <- NULL
-    }
-    return(x)
-  }
-
-  # linear O(N) recursive flatten
-  parts <- vector(mode = "list", length = n)
-  for (i in seq_len(n)) {
-    el <- .subset2(x, i)
-    if (is.null(el)) {
-      next
-    }
-    if (is.list(el) && !is.object(el)) {
-      parts[[i]] <- .flatten_children(el)
-    } else {
-      parts[[i]] <- list(el)
-    }
-  }
-
-  out <- unlist(parts, recursive = FALSE, use.names = FALSE)
-
-  if (is.null(out)) list() else out
-}
-
-# -- flat rendering --------------------------------------------------
-
-#' Attribute pieces for the flat renderer
-#'
-#' Same rules as `.render_attrs()`, but returns unjoined pieces as a list
-#' to be flattened once by `.render_flat()`. Values that need escaping are
-#' named `"ESC"` and escaped later in one batch.
-#'
-#' @param attrs Named list /// Required.
-#'              Attribute values.
-#'
-#' @return List whose elements are character vectors or `NULL`, or `NULL`
-#'         when `attrs` is empty.
-#'
-#' @keywords internal
-#'
-#' @noRd
-.attr_pieces <- function(attrs) {
-  n <- length(attrs)
-  if (n == 0L) {
-    return(NULL)
-  }
-
-  nms <- names(attrs)
-  if (n == 1L) {
-    val <- .subset2(attrs, 1L)
-    if (
-      is.character(val) &&
-        !is.object(val) &&
-        length(val) == 1L &&
-        !is.na(val) &&
-        is.null(names(val))
-    ) {
-      return(c(" ", nms, "=\"", ESC = val, "\""))
-    }
-  }
-
-  out <- vector(mode = "list", length = n)
-
-  for (i in seq_len(n)) {
-    val <- .subset2(attrs, i)
-
-    if (
-      is.character(val) &&
-        !is.object(val) &&
-        length(val) == 1L &&
-        !is.na(val) &&
-        is.null(names(val))
-    ) {
-      out[[i]] <- c(" ", nms[[i]], "=\"", ESC = val, "\"")
-      next
-    }
-
-    if (is.null(val)) {
-      next
-    }
-
-    if (is.logical(val) && length(val) == 1L) {
-      if (is.na(val) || val) {
-        out[[i]] <- c(" ", nms[[i]])
-      }
-      next
-    }
-
-    if (length(val) == 1L && is.na(val)) {
-      out[[i]] <- c(" ", nms[[i]])
-      next
-    }
-
-    out[[i]] <- c(
-      " ",
-      nms[[i]],
-      "=\"",
-      ESC = paste(as.character(val), collapse = " "),
-      "\""
-    )
-  }
-
-  out
-}
-
-#' Walk a node tree into nested lists of HTML pieces
-#'
-#' Pieces named `"ESC"` are user text or attribute values that may need
-#' HTML escaping. Unknown classes fall back to `render()` so user S3
-#' methods keep working. Returning a nested list avoids `O(depth^2)`
-#' copying during recursion; `.render_flat()` flattens the result once
-#' with `unlist()`.
-#'
-#' @param x Node, text, raw HTML, or list of these /// Required.
-#'
-#' @return Nested list of character vectors (and `NULL`s), or a character
-#'         vector.
-#'
-#' @keywords internal
-#'
-#' @noRd
-.html_pieces <- function(x) {
-  if (inherits(x, "hypertext.tag")) {
-    tag_name <- .subset2(x, 1L)
-    x_attrs <- .subset2(x, 2L)
-    attrs <- if (length(x_attrs)) .attr_pieces(x_attrs)
-
-    if (.subset2(x, 4L) == "void") {
-      if (is.null(attrs)) {
-        return(c("<", tag_name, " />"))
-      }
-      return(list("<", tag_name, attrs, " />"))
-    }
-
-    ch <- .subset2(x, 3L)
-    n_ch <- length(ch)
-    if (n_ch == 0L) {
-      if (is.null(attrs)) {
-        return(c("<", tag_name, "></", tag_name, ">"))
-      }
-      return(list("<", tag_name, attrs, "></", tag_name, ">"))
-    }
-
-    if (n_ch == 1L) {
-      c1 <- .subset2(ch, 1L)
-      if (
-        is.character(c1) &&
-          !is.object(c1) &&
-          length(c1) == 1L &&
-          is.null(names(c1))
-      ) {
-        if (is.null(attrs)) {
-          return(c("<", tag_name, ">", ESC = c1, "</", tag_name, ">"))
-        }
-        return(
-          list(
-            "<",
-            tag_name,
-            attrs,
-            c(">", ESC = c1, "</", tag_name, ">")
-          )
-        )
-      }
-      children <- .html_pieces(c1)
-    } else {
-      if (!is.null(names(ch))) {
-        names(ch) <- NULL
-      }
-      children <- lapply(X = ch, FUN = .html_pieces)
-    }
-
-    return(list("<", tag_name, attrs, ">", children, "</", tag_name, ">"))
-  }
-
-  if (is.character(x) && !is.object(x)) {
-    if (length(x) != 1L) {
-      stop(
-        "text children must be length 1, got length ",
-        length(x),
-        call. = FALSE
-      )
-    }
-    if (!is.null(names(x))) {
-      names(x) <- NULL
-    }
-    return(c(ESC = x))
-  }
-
-  if (inherits(x, "hypertext.raw")) {
-    return(as.character(x))
-  }
-
-  if (inherits(x, "hypertext.tag.list") || (is.list(x) && !is.object(x))) {
-    if (!is.null(names(x))) {
-      names(x) <- NULL
-    }
-    return(lapply(X = x, FUN = .html_pieces))
-  }
-
-  if (is.null(x)) {
-    return(NULL)
-  }
-
-  if (is.atomic(x) && !is.object(x)) {
-    if (length(x) != 1L) {
-      stop(
-        "text children must be length 1, got length ",
-        length(x),
-        call. = FALSE
-      )
-    }
-    return(c(ESC = as.character(x)))
-  }
-
-  out <- render(x)
-  if (!is.character(out) || length(out) != 1L) {
-    stop(
-      "rendered child must be a length-1 character vector, got ",
-      typeof(out),
-      " of length ",
-      length(out),
-      call. = FALSE
-    )
-  }
-
-  unname(out)
-}
-
-#' Render a node tree in one pass: walk, flatten once, batch-escape, collapse
-#'
-#' Only `ESC` pieces that actually contain a special character are
-#' passed to `.escape_html()`.
-#'
-#' @param x Node, text, raw HTML, or list of these /// Required.
-#'
-#' @return String.
-#'
-#' @keywords internal
-#'
-#' @noRd
-.render_flat <- function(x) {
-  out <- unlist(.html_pieces(x))
-  if (is.null(out)) {
-    return("")
-  }
-  esc <- names(out) == "ESC"
-  esc[esc] <- grepl("[&<>\"']", out[esc], perl = TRUE)
-  out[esc] <- .escape_html(out[esc])
-  paste(out, collapse = "")
+  .Call(C_flatten_children, x)
 }
 
 # -- rendering -------------------------------------------------------
-
-.maybe_write <- function(
-  html,
-  file = "",
-  write_mode = c("overwrite", "append")
-) {
-  if (identical(file, "")) {
-    return(html)
-  }
-
-  write_mode <- match.arg(arg = write_mode)
-
-  cat(
-    html,
-    file = file,
-    append = identical(write_mode, "append")
-  )
-
-  invisible(html)
-}
 
 #' Render an HTML node tree to a character string
 #'
@@ -611,8 +185,6 @@ doctype <- function() {
 #'                   Either "overwrite" (default) which overwrites the contents
 #'                   of `file`, or "append" which appends the HTML string to
 #'                   `file`.
-#'
-#' @param ... Further arguments passed from or to other methods.
 #'
 #' @return A single character string of HTML.
 #'
@@ -637,65 +209,23 @@ doctype <- function() {
 #' @export
 render <- function(
   x,
-  ...
-) {
-  UseMethod("render")
-}
-
-#' @rdname render
-#' @export
-render.hypertext.tag <- function(
-  x,
   file = "",
-  write_mode = c("overwrite", "append"),
-  ...
+  write_mode = c("overwrite", "append")
 ) {
-  html <- .render_flat(x)
-
-  .maybe_write(html = html, file = file, write_mode = write_mode)
-}
-
-#' @rdname render
-#' @export
-render.default <- function(
-  x,
-  file = "",
-  write_mode = c("overwrite", "append"),
-  ...
-) {
-  html <- .escape_html(as.character(x))
-
-  .maybe_write(html = html, file = file, write_mode = write_mode)
-}
-
-#' @rdname render
-#' @export
-render.hypertext.raw <- function(
-  x,
-  file = "",
-  write_mode = c("overwrite", "append"),
-  ...
-) {
-  html <- as.character(x)
-
-  .maybe_write(html = html, file = file, write_mode = write_mode)
-}
-
-#' @rdname render
-#' @export
-render.list <- function(
-  x,
-  file = "",
-  write_mode = c("overwrite", "append"),
-  ...
-) {
-  if (is.object(x)) {
-    x <- unclass(x)
+  html <- .Call(C_render_flat, x)
+  if (file == "") {
+    return(html)
   }
 
-  html <- .render_flat(x)
+  write_mode <- match.arg(arg = write_mode)
 
-  .maybe_write(html = html, file = file, write_mode = write_mode)
+  cat(
+    html,
+    file = file,
+    append = write_mode == "append"
+  )
+
+  invisible(html)
 }
 
 # -- print method ----------------------------------------------------
@@ -847,11 +377,7 @@ print.hypertext.raw <- print.hypertext.tag
   tag_type <- match.arg(arg = tag_type)
 
   function(...) {
-    .new_tag(
-      tag_name = tag_name,
-      dots = .list2(...),
-      tag_type = tag_type
-    )
+    .External(C_ext_tag, tag_name, tag_type, ...)
   }
 }
 
