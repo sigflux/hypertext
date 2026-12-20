@@ -546,6 +546,10 @@ doctype <- function() {
     return(lapply(X = x, FUN = .html_pieces))
   }
 
+  if (is.null(x)) {
+    return(NULL)
+  }
+
   if (is.atomic(x) && !is.object(x)) {
     if (length(x) != 1L) {
       stop(

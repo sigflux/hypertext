@@ -113,6 +113,11 @@ test_that("render.list handles empty list", {
   expect_equal(render(list()), "")
 })
 
+test_that("render.list drops NULL elements", {
+  expect_equal(render(list(NULL)), "")
+  expect_equal(render(list(tags$p("a"), NULL, tags$p("b"))), "<p>a</p><p>b</p>")
+})
+
 test_that("render.list handles single element", {
   nodes <- list(tags$div("one"))
   expect_equal(render(nodes), "<div>one</div>")
