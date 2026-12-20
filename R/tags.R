@@ -682,6 +682,10 @@ render.list <- function(
   write_mode = c("overwrite", "append"),
   ...
 ) {
+  if (is.object(x)) {
+    x <- unclass(x)
+  }
+
   html <- .render_flat(x)
 
   .maybe_write(html = html, file = file, write_mode = write_mode)

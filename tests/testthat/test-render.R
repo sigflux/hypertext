@@ -416,6 +416,39 @@ test_that("render errors when a custom S3 render method returns non-scalar or no
   )
 })
 
+test_that("render handles S3 list subclasses without infinite recursion", {
+  obj <- structure(list(tags$p("hi")), class = c("my_list", "list"))
+  nested <- structure(list(obj, tags$span("!")), class = c("my_list", "list"))
+
+  expect_equal(render(obj), "<p>hi</p>")
+  expect_equal(render(tag_list(obj)), "<p>hi</p>")
+  expect_equal(render(tags$div(obj)), "<div><p>hi</p></div>")
+  expect_equal(render(nested), "<p>hi</p><span>!</span>")
+})
+
+test_that("render dispatches custom S3 methods and NextMethod on list subclasses", {
+  registerS3method(
+    "render",
+    "my_list_widget",
+    function(x, ...) "<custom-list/>",
+    envir = asNamespace("hypertext")
+  )
+  registerS3method(
+    "render",
+    "my_list_next",
+    function(x, ...) paste0("[", NextMethod(), "]"),
+    envir = asNamespace("hypertext")
+  )
+
+  w <- structure(list(tags$p("hi")), class = c("my_list_widget", "list"))
+  expect_equal(render(w), "<custom-list/>")
+  expect_equal(render(tags$div(w)), "<div><custom-list/></div>")
+
+  n <- structure(list(tags$p("hi")), class = c("my_list_next", "list"))
+  expect_equal(render(n), "[<p>hi</p>]")
+  expect_equal(render(tags$div(n)), "<div>[<p>hi</p>]</div>")
+})
+
 test_that("render escapes named scalar character attributes and text children", {
   expect_equal(
     render(tags$p(title = c(k = "a & b"), c(x = "1 < 2"))),
