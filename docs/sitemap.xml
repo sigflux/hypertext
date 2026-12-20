@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://sigflux.github.io/hypertext/index.html</loc>
-    <lastmod>2026-07-04T19:44:15.179Z</lastmod>
+    <lastmod>2026-12-20T18:53:38.770Z</lastmod>
   </url>
   <url>
     <loc>https://sigflux.github.io/hypertext/reference/doctype.html</loc>
@@ -10,19 +10,23 @@
   </url>
   <url>
     <loc>https://sigflux.github.io/hypertext/reference/render.html</loc>
-    <lastmod>2026-07-04T18:55:32.649Z</lastmod>
+    <lastmod>2026-12-20T18:53:56.068Z</lastmod>
   </url>
   <url>
     <loc>https://sigflux.github.io/hypertext/reference/tag.html</loc>
     <lastmod>2026-07-04T18:55:32.643Z</lastmod>
   </url>
   <url>
-    <loc>https://sigflux.github.io/hypertext/articles/svg.html</loc>
-    <lastmod>2026-07-04T18:55:03.792Z</lastmod>
+    <loc>https://sigflux.github.io/hypertext/articles/benchmarks.html</loc>
+    <lastmod>2026-12-20T21:04:46.605Z</lastmod>
   </url>
   <url>
     <loc>https://sigflux.github.io/hypertext/articles/components.html</loc>
     <lastmod>2026-07-04T18:55:15.813Z</lastmod>
+  </url>
+  <url>
+    <loc>https://sigflux.github.io/hypertext/articles/svg.html</loc>
+    <lastmod>2026-07-04T18:55:03.792Z</lastmod>
   </url>
   <url>
     <loc>https://sigflux.github.io/hypertext/reference/index.html</loc>
@@ -38,6 +42,6 @@
   </url>
   <url>
     <loc>https://sigflux.github.io/hypertext/reference/tags.html</loc>
-    <lastmod>2026-07-04T18:55:32.649Z</lastmod>
+    <lastmod>2026-12-17T20:07:24.602Z</lastmod>
   </url>
 </urlset>
