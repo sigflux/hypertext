@@ -197,15 +197,15 @@ tag <- function(
     )
   }
 
-  structure(
-    list(
-      tag = tag_name,
-      attrs = attrs,
-      children = children,
-      tag_type = tag_type
-    ),
-    class = "hypertext.tag"
+  out <- list(
+    tag = tag_name,
+    attrs = attrs,
+    children = children,
+    tag_type = tag_type
   )
+  class(out) <- "hypertext.tag"
+
+  out
 }
 
 #' Create a tag list (sibling container)
@@ -228,11 +228,9 @@ tag_list <- function(...) {
     f = Negate(is.null),
     x = dots
   )
+  class(children) <- c("hypertext.tag.list", "list")
 
-  structure(
-    children,
-    class = c("hypertext.tag.list", "list")
-  )
+  children
 }
 
 #' Mark a string as raw HTML
@@ -253,10 +251,10 @@ tag_list <- function(...) {
 #' render(tags$div(raw_html("<em>already formatted</em>")))
 #' @export
 raw_html <- function(...) {
-  structure(
-    paste(..., collapse = ""),
-    class = "hypertext.raw"
-  )
+  out <- paste(..., collapse = "")
+  class(out) <- "hypertext.raw"
+
+  out
 }
 
 #' Render the `<!DOCTYPE html>` declaration
