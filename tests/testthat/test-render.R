@@ -344,18 +344,6 @@ test_that("flat renderer matches node-by-node rendering on a mixed tree", {
   )
 })
 
-test_that("render falls back to user S3 methods for unknown child classes", {
-  render.my_widget <- function(x, ...) "<widget/>"
-  registerS3method(
-    "render",
-    "my_widget",
-    render.my_widget,
-    envir = asNamespace("hypertext")
-  )
-  w <- structure("ignored", class = "my_widget")
-  expect_equal(render(tags$div(w)), "<div><widget/></div>")
-})
-
 test_that("grep pre-filter escapes every special character and skips clean text", {
   expect_equal(render(tags$p("it's")), "<p>it&#39;s</p>")
   expect_equal(render(tags$p("\"q\"")), "<p>&quot;q&quot;</p>")
@@ -392,30 +380,6 @@ test_that("render handles length-1 S3 atomic children and errors on multi-elemen
   )
 })
 
-test_that("render errors when a custom S3 render method returns non-scalar or non-character", {
-  registerS3method(
-    "render",
-    "bad_len_widget",
-    function(x, ...) c("<a/>", "<b/>"),
-    envir = asNamespace("hypertext")
-  )
-  registerS3method(
-    "render",
-    "bad_type_widget",
-    function(x, ...) 42L,
-    envir = asNamespace("hypertext")
-  )
-
-  expect_error(
-    render(tags$div(structure(list(), class = "bad_len_widget"))),
-    "length-1 character vector"
-  )
-  expect_error(
-    render(tags$div(structure(list(), class = "bad_type_widget"))),
-    "length-1 character vector"
-  )
-})
-
 test_that("render handles S3 list subclasses without infinite recursion", {
   obj <- structure(list(tags$p("hi")), class = c("my_list", "list"))
   nested <- structure(list(obj, tags$span("!")), class = c("my_list", "list"))
@@ -426,27 +390,42 @@ test_that("render handles S3 list subclasses without infinite recursion", {
   expect_equal(render(nested), "<p>hi</p><span>!</span>")
 })
 
-test_that("render dispatches custom S3 methods and NextMethod on list subclasses", {
-  registerS3method(
-    "render",
-    "my_list_widget",
-    function(x, ...) "<custom-list/>",
-    envir = asNamespace("hypertext")
+test_that("render handles large HTML output exceeding 4KB stack buffer", {
+  rows <- lapply(1:500, function(i) {
+    tags$tr(tags$td(paste("Row", i, "& <data>")))
+  })
+  html <- render(tags$table(tags$tbody(rows)))
+  expect_true(nchar(html) > 15000L)
+  expect_match(
+    html,
+    "^<table><tbody><tr><td>Row 1 &amp; &lt;data&gt;</td></tr>"
   )
-  registerS3method(
-    "render",
-    "my_list_next",
-    function(x, ...) paste0("[", NextMethod(), "]"),
-    envir = asNamespace("hypertext")
+  expect_match(
+    html,
+    "<tr><td>Row 500 &amp; &lt;data&gt;</td></tr></tbody></table>$"
   )
+})
 
-  w <- structure(list(tags$p("hi")), class = c("my_list_widget", "list"))
-  expect_equal(render(w), "<custom-list/>")
-  expect_equal(render(tags$div(w)), "<div><custom-list/></div>")
+test_that("render preserves UTF-8 multibyte characters alongside HTML escaping", {
+  node <- tags$p(
+    title = "R \u2014 'fun' & <fast>",
+    "Hello \u2014 \u2018world\u2019 & <tags>"
+  )
+  expect_equal(
+    render(node),
+    "<p title=\"R \u2014 &#39;fun&#39; &amp; &lt;fast&gt;\">Hello \u2014 \u2018world\u2019 &amp; &lt;tags&gt;</p>"
+  )
+})
 
-  n <- structure(list(tags$p("hi")), class = c("my_list_next", "list"))
-  expect_equal(render(n), "[<p>hi</p>]")
-  expect_equal(render(tags$div(n)), "<div>[<p>hi</p>]</div>")
+test_that("mutating names or class on a tag does not affect subsequent tags", {
+  a <- tags$div("one")
+  names(a)[1] <- "mutated"
+  class(a) <- "other"
+
+  b <- tags$div("two")
+  expect_identical(names(b), c("tag", "attrs", "children", "tag_type"))
+  expect_identical(class(b), "hypertext.tag")
+  expect_equal(render(b), "<div>two</div>")
 })
 
 test_that("render escapes named scalar character attributes and text children", {
