@@ -7,8 +7,7 @@ title: render
 Converts a `hypertext.tag` object and all its descendants into an HTML string. Text children are escaped; nested `hypertext.tag` children are rendered recursively.
 
 ```r
-render(x, ...)
-render(x, file = "", write_mode = c("overwrite", "append"), ...)
+render(x, file = "", write_mode = c("overwrite", "append"))
 ```
 
 ## arguments
@@ -16,10 +15,6 @@ render(x, file = "", write_mode = c("overwrite", "append"), ...)
 `x`
 
 : `hypertext.tag` object, a string, or a list of these /// Required.
-
-`...`
-
-: Further arguments passed from or to other methods.
 
 `file`
 

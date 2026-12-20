@@ -12,6 +12,8 @@ website:
         href: articles/components.qmd
       - text: svg
         href: articles/svg.qmd
+      - text: benchmarks
+        href: articles/benchmarks.qmd
     right:
       - icon: github
         href: https://github.com/sigflux/hypertext

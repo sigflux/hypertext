@@ -25,3 +25,43 @@ samp,
 .sourceCode {
   font-family: "Geist Mono", monospace;
 }
+
+.panel-tabset.nav-underline > .nav-tabs {
+  --bs-nav-underline-gap: 1rem;
+  --bs-nav-underline-border-width: 0.125rem;
+  --bs-nav-underline-link-active-color: #000;
+  gap: var(--bs-nav-underline-gap);
+  border-bottom: 1px solid var(--bs-border-color, #dee2e6);
+}
+
+.panel-tabset.nav-underline > .nav-tabs .nav-link {
+  padding-right: 0;
+  padding-left: 0;
+  margin-bottom: -1px;
+  border: 0;
+  border-radius: 0;
+  border-bottom: var(--bs-nav-underline-border-width) solid transparent;
+  background-color: transparent;
+}
+
+.panel-tabset.nav-underline > .nav-tabs .nav-link:hover,
+.panel-tabset.nav-underline > .nav-tabs .nav-link:focus {
+  border-color: transparent;
+  border-bottom-color: currentcolor;
+}
+
+.panel-tabset.nav-underline > .nav-tabs .nav-link.active,
+.panel-tabset.nav-underline > .nav-tabs .nav-item.show .nav-link {
+  font-weight: 700;
+  color: var(--bs-nav-underline-link-active-color);
+  background-color: transparent;
+  border-color: transparent;
+  border-bottom-color: currentcolor;
+}
+
+.panel-tabset.nav-underline > .tab-content {
+  border: 0;
+  padding-top: 1rem;
+  padding-left: 0;
+  padding-right: 0;
+}
