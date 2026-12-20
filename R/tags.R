@@ -397,21 +397,50 @@ doctype <- function() {
 #' @noRd
 .attr_pieces <- function(attrs) {
   n <- length(attrs)
-  if (identical(n, 0L)) {
+  if (n == 0L) {
     return(NULL)
   }
 
   nms <- names(attrs)
+  if (n == 1L) {
+    val <- .subset2(attrs, 1L)
+    if (
+      is.character(val) &&
+        !is.object(val) &&
+        length(val) == 1L &&
+        !is.na(val)
+    ) {
+      return(c(" ", nms, "=\"", ESC = val, "\""))
+    }
+  }
+
   out <- vector(mode = "list", length = n)
 
   for (i in seq_len(n)) {
-    val <- attrs[[i]]
+    val <- .subset2(attrs, i)
 
-    if (is.null(val) || isFALSE(val)) {
+    if (
+      is.character(val) &&
+        !is.object(val) &&
+        length(val) == 1L &&
+        !is.na(val)
+    ) {
+      out[[i]] <- c(" ", nms[[i]], "=\"", ESC = val, "\"")
       next
     }
 
-    if (isTRUE(val) || (length(val) == 1L && is.na(val))) {
+    if (is.null(val)) {
+      next
+    }
+
+    if (is.logical(val) && length(val) == 1L) {
+      if (is.na(val) || val) {
+        out[[i]] <- c(" ", nms[[i]])
+      }
+      next
+    }
+
+    if (length(val) == 1L && is.na(val)) {
       out[[i]] <- c(" ", nms[[i]])
       next
     }
@@ -446,7 +475,8 @@ doctype <- function() {
 #' @noRd
 .html_pieces <- function(x) {
   if (inherits(x, "hypertext.tag")) {
-    attrs <- .attr_pieces(x$attrs)
+    x_attrs <- x$attrs
+    attrs <- if (length(x_attrs)) .attr_pieces(x_attrs)
 
     if (identical(x$tag_type, "void")) {
       return(list("<", x$tag, attrs, " />"))
