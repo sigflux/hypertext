@@ -16,8 +16,6 @@
     return(list())
   }
 
-  ellipsis_names <- ...names()
-
   has_trailing_comma <- do.call(
     what = missing,
     args = list(
@@ -25,14 +23,16 @@
     )
   )
 
-  if (has_trailing_comma) {
-    ellipsis_names <- ellipsis_names[-ellipsis_length]
-    ellipsis_length <- ellipsis_length - 1L
+  if (!has_trailing_comma) {
+    return(list(...))
   }
 
-  if (identical(ellipsis_length, 0L)) {
+  if (identical(ellipsis_length, 1L)) {
     return(list())
   }
+
+  ellipsis_names <- ...names()[-ellipsis_length]
+  ellipsis_length <- ellipsis_length - 1L
 
   out <- vector(mode = "list", length = ellipsis_length)
 
