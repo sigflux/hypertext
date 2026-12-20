@@ -364,3 +364,14 @@ test_that("grep pre-filter escapes every special character and skips clean text"
 test_that("render errors on multi-element text children", {
   expect_error(render(tags$p(c("a", "b"))), "length 1")
 })
+
+test_that("render escapes named scalar character attributes and text children", {
+  expect_equal(
+    render(tags$p(title = c(k = "a & b"), c(x = "1 < 2"))),
+    '<p title="a &amp; b">1 &lt; 2</p>'
+  )
+  expect_equal(
+    render(tags$p(c(x = "1 < 2"), c(y = "3 > 2"))),
+    "<p>1 &lt; 23 &gt; 2</p>"
+  )
+})

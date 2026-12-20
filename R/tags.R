@@ -408,7 +408,8 @@ doctype <- function() {
       is.character(val) &&
         !is.object(val) &&
         length(val) == 1L &&
-        !is.na(val)
+        !is.na(val) &&
+        is.null(names(val))
     ) {
       return(c(" ", nms, "=\"", ESC = val, "\""))
     }
@@ -423,7 +424,8 @@ doctype <- function() {
       is.character(val) &&
         !is.object(val) &&
         length(val) == 1L &&
-        !is.na(val)
+        !is.na(val) &&
+        is.null(names(val))
     ) {
       out[[i]] <- c(" ", nms[[i]], "=\"", ESC = val, "\"")
       next
@@ -475,18 +477,62 @@ doctype <- function() {
 #' @noRd
 .html_pieces <- function(x) {
   if (inherits(x, "hypertext.tag")) {
-    x_attrs <- x$attrs
+    tag_name <- .subset2(x, 1L)
+    x_attrs <- .subset2(x, 2L)
     attrs <- if (length(x_attrs)) .attr_pieces(x_attrs)
 
-    if (identical(x$tag_type, "void")) {
-      return(list("<", x$tag, attrs, " />"))
+    if (.subset2(x, 4L) == "void") {
+      if (is.null(attrs)) {
+        return(c("<", tag_name, " />"))
+      }
+      return(list("<", tag_name, attrs, " />"))
     }
 
-    children <- if (length(x$children)) {
-      lapply(X = unname(x$children), FUN = .html_pieces)
+    ch <- .subset2(x, 3L)
+    n_ch <- length(ch)
+    if (n_ch == 0L) {
+      if (is.null(attrs)) {
+        return(c("<", tag_name, "></", tag_name, ">"))
+      }
+      return(list("<", tag_name, attrs, "></", tag_name, ">"))
     }
 
-    return(list("<", x$tag, attrs, ">", children, "</", x$tag, ">"))
+    if (n_ch == 1L) {
+      c1 <- .subset2(ch, 1L)
+      if (
+        is.character(c1) &&
+          !is.object(c1) &&
+          length(c1) == 1L &&
+          is.null(names(c1))
+      ) {
+        if (is.null(attrs)) {
+          return(c("<", tag_name, ">", ESC = c1, "</", tag_name, ">"))
+        }
+        return(list("<", tag_name, attrs, c(">", ESC = c1, "</", tag_name, ">")))
+      }
+      children <- .html_pieces(c1)
+    } else {
+      if (!is.null(names(ch))) {
+        names(ch) <- NULL
+      }
+      children <- lapply(X = ch, FUN = .html_pieces)
+    }
+
+    return(list("<", tag_name, attrs, ">", children, "</", tag_name, ">"))
+  }
+
+  if (is.character(x) && !is.object(x)) {
+    if (length(x) != 1L) {
+      stop(
+        "text children must be length 1, got length ",
+        length(x),
+        call. = FALSE
+      )
+    }
+    if (!is.null(names(x))) {
+      names(x) <- NULL
+    }
+    return(c(ESC = x))
   }
 
   if (inherits(x, "hypertext.raw")) {
@@ -494,11 +540,14 @@ doctype <- function() {
   }
 
   if (inherits(x, "hypertext.tag.list") || (is.list(x) && !is.object(x))) {
-    return(lapply(X = unname(x), FUN = .html_pieces))
+    if (!is.null(names(x))) {
+      names(x) <- NULL
+    }
+    return(lapply(X = x, FUN = .html_pieces))
   }
 
   if (is.atomic(x) && !is.object(x)) {
-    if (!identical(length(x), 1L)) {
+    if (length(x) != 1L) {
       stop(
         "text children must be length 1, got length ",
         length(x),
