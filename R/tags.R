@@ -323,26 +323,59 @@ doctype <- function() {
 #'
 #' @noRd
 .flatten_children <- function(x) {
-  out <- list()
-  for (el in x) {
+  n <- length(x)
+  if (n == 0L) {
+    return(list())
+  }
+
+  # fast path for single child (most leaf tags + tags$tbody(lapply(...)))
+  if (n == 1L) {
+    el <- .subset2(x, 1L)
+    if (is.null(el)) {
+      return(list())
+    }
+
+    if (is.list(el) && !is.object(el)) {
+      return(.flatten_children(el))
+    }
+
+    return(list(el))
+  }
+
+  # fast path when already flat (no NULLs or plain lists)
+  needs_flatten <- FALSE
+  for (i in seq_len(n)) {
+    el <- .subset2(x, i)
+    if (is.null(el) || (is.list(el) && !is.object(el))) {
+      needs_flatten <- TRUE
+      break
+    }
+  }
+
+  if (!needs_flatten) {
+    if (!is.null(names(x))) {
+      names(x) <- NULL
+    }
+    return(x)
+  }
+
+  # linear O(N) recursive flatten
+  parts <- vector(mode = "list", length = n)
+  for (i in seq_len(n)) {
+    el <- .subset2(x, i)
     if (is.null(el)) {
       next
     }
-
-    if (
-      is.list(el) &&
-        !inherits(el, "hypertext.tag") &&
-        !inherits(el, "hypertext.tag.list") &&
-        !inherits(el, "hypertext.raw")
-    ) {
-      out <- c(out, .flatten_children(el))
-      next
+    if (is.list(el) && !is.object(el)) {
+      parts[[i]] <- .flatten_children(el)
+    } else {
+      parts[[i]] <- list(el)
     }
-
-    out <- c(out, list(el))
   }
 
-  out
+  out <- unlist(parts, recursive = FALSE, use.names = FALSE)
+
+  if (is.null(out)) list() else out
 }
 
 # -- flat rendering --------------------------------------------------
