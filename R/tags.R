@@ -473,7 +473,14 @@ doctype <- function() {
         if (is.null(attrs)) {
           return(c("<", tag_name, ">", ESC = c1, "</", tag_name, ">"))
         }
-        return(list("<", tag_name, attrs, c(">", ESC = c1, "</", tag_name, ">")))
+        return(
+          list(
+            "<",
+            tag_name,
+            attrs,
+            c(">", ESC = c1, "</", tag_name, ">")
+          )
+        )
       }
       children <- .html_pieces(c1)
     } else {
