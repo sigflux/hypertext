@@ -18,6 +18,53 @@ test_that(".list2() throws when an argument is missing", {
     .list2("a", , ),
     regexp = "argument is missing, with no default"
   )
+  expect_error(
+    .list2("a", , "c"),
+    regexp = "argument is missing, with no default"
+  )
+})
+
+test_that(".list2() throws when an omitted formal argument is passed", {
+  f_only <- function(a) {
+    .list2(a)
+  }
+  f_last <- function(a) {
+    .list2("hi", a)
+  }
+  f_first <- function(a) {
+    .list2(a, "hi")
+  }
+  f_trailing <- function(a) {
+    .list2(a, )
+  }
+
+  expect_error(
+    f_only(),
+    regexp = 'argument "a" is missing, with no default'
+  )
+  expect_error(
+    f_last(),
+    regexp = 'argument "a" is missing, with no default'
+  )
+  expect_error(
+    f_first(),
+    regexp = 'argument "a" is missing, with no default'
+  )
+  expect_error(
+    f_trailing(),
+    regexp = 'argument "a" is missing, with no default'
+  )
+})
+
+test_that(".list2() returns empty list for forwarded empty dots with trailing comma", {
+  f <- function(...) {
+    .list2(..., )
+  }
+
+  expect_identical(
+    f(),
+    list()
+  )
 })
 
 test_that(".list2() with a trailing comma after one unnamed arg", {

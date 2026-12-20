@@ -16,11 +16,9 @@
     return(list())
   }
 
-  has_trailing_comma <- do.call(
-    what = missing,
-    args = list(
-      paste0("..", ellipsis_length)
-    )
+  has_trailing_comma <- identical(
+    substitute(expr = ...())[[ellipsis_length]],
+    quote(expr = )
   )
 
   if (!has_trailing_comma) {
