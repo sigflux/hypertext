@@ -91,49 +91,14 @@
 #'
 #' @noRd
 .render_attrs <- function(attrs) {
-  if (length(attrs) == 0L) {
+  pieces <- unlist(.attr_pieces(attrs))
+  if (is.null(pieces)) {
     return("")
   }
-
-  parts <- character(0L)
-
-  for (nm in names(attrs)) {
-    val <- attrs[[nm]]
-
-    # NULL -> skip
-    if (is.null(val)) {
-      next
-    }
-
-    # FALSE -> skip; TRUE -> boolean attribute
-    if (isFALSE(val)) {
-      next
-    }
-
-    if (isTRUE(val)) {
-      parts <- c(parts, nm)
-      next
-    }
-
-    # NA -> boolean / valueless attribute
-    if (length(val) == 1L && is.na(val)) {
-      parts <- c(parts, nm)
-      next
-    }
-
-    # character / numeric vectors -> collapse with space, escape
-    val <- paste(as.character(val), collapse = " ")
-    val <- .escape_html(val)
-    parts <- c(parts, paste0(nm, "=\"", val, "\""))
-  }
-
-  if (length(parts) == 0L) {
-    return("")
-  }
-
-  parts <- paste(parts, collapse = " ")
-
-  paste0(" ", parts)
+  esc <- names(pieces) == "ESC"
+  esc[esc] <- grepl("[&<>\"']", pieces[esc], perl = TRUE)
+  pieces[esc] <- .escape_html(pieces[esc])
+  paste(pieces, collapse = "")
 }
 
 # -- node constructors -----------------------------------------------

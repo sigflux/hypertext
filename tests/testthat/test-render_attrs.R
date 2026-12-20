@@ -91,3 +91,13 @@ test_that(".render_attrs includes leading space when non-empty", {
   result <- hypertext:::.render_attrs(list(id = "x"))
   expect_true(startsWith(result, " "))
 })
+
+test_that("duplicate attribute names match between render() and print()", {
+  node <- tags$div(class = "a", class = "b")
+  expect_equal(
+    hypertext:::.render_attrs(node$attrs),
+    ' class="a" class="b"'
+  )
+  expect_equal(render(node), '<div class="a" class="b"></div>')
+  expect_equal(capture.output(print(node)), '<div class="a" class="b"></div>')
+})
