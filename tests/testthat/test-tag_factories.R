@@ -25,6 +25,15 @@ test_that(".make_tag captures tag_name correctly via force()", {
   expect_equal(fns$p()$tag, "p")
 })
 
+test_that(".make_tag treats tag_name and tag_type as HTML attributes", {
+  node <- tags$div(tag_name = "foo", tag_type = "bar", "hi")
+  expect_equal(node$tag, "div")
+  expect_equal(node$tag_type, "normal")
+  expect_equal(node$attrs$tag_name, "foo")
+  expect_equal(node$attrs$tag_type, "bar")
+  expect_equal(render(node), '<div tag_name="foo" tag_type="bar">hi</div>')
+})
+
 # -- the `tags` list -------------------------------------------------------
 
 test_that("tags is a named list", {

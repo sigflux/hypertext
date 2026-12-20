@@ -138,6 +138,60 @@
 
 # -- node constructors -----------------------------------------------
 
+#' Construct a `hypertext.tag` node from a pre-collected `dots` list
+#'
+#' Internal helper shared by [tag()] and `.make_tag()`. Expects `tag_type`
+#' to already be validated (`"normal"` or `"void"`).
+#'
+#' @param tag_name String /// Required.
+#'                 The HTML element name.
+#'
+#' @param dots List /// Required.
+#'             Already-collected attributes (named) and children (unnamed).
+#'
+#' @param tag_type String /// Required.
+#'                 Validated tag type: `"normal"` or `"void"`.
+#'
+#' @return List of class `"hypertext.tag"`.
+#'
+#' @keywords internal
+#'
+#' @noRd
+.new_tag <- function(
+  tag_name,
+  dots,
+  tag_type
+) {
+  nms <- names(dots)
+  if (is.null(nms)) {
+    attrs <- list()
+    children <- if (identical(tag_type, "normal") && length(dots)) {
+      .flatten_children(dots)
+    } else {
+      list()
+    }
+  } else {
+    attrs_lgl <- nzchar(nms)
+    attrs <- dots[attrs_lgl]
+    children <- if (identical(tag_type, "normal")) {
+      # flatten any bare lists among children so users can splice
+      .flatten_children(dots[!attrs_lgl])
+    } else {
+      list()
+    }
+  }
+
+  out <- list(
+    tag = tag_name,
+    attrs = attrs,
+    children = children,
+    tag_type = tag_type
+  )
+  class(out) <- "hypertext.tag"
+
+  out
+}
+
 #' Create an HTML element node
 #'
 #' Low-level constructor. Named arguments become attributes; unnamed
@@ -177,33 +231,12 @@ tag <- function(
   tag_type = c("normal", "void")
 ) {
   tag_type <- match.arg(arg = tag_type)
-  dots <- list(...)
 
-  nms <- names(dots)
-  if (is.null(nms)) {
-    nms <- rep(x = "", times = length(dots))
-  }
-
-  attrs_lgl <- nzchar(nms)
-  attrs <- dots[attrs_lgl]
-
-  children <- list()
-  if (identical(tag_type, "normal")) {
-    # flatten any bare lists among children so users can splice
-    children <- .flatten_children(
-      dots[!attrs_lgl]
-    )
-  }
-
-  out <- list(
-    tag = tag_name,
-    attrs = attrs,
-    children = children,
+  .new_tag(
+    tag_name = tag_name,
+    dots = list(...),
     tag_type = tag_type
   )
-  class(out) <- "hypertext.tag"
-
-  out
 }
 
 #' Create a tag list (sibling container)
@@ -711,12 +744,11 @@ print.hypertext.raw <- print.hypertext.tag
   tag_type <- match.arg(arg = tag_type)
 
   function(...) {
-    dots <- .list2(...)
-
-    dots$tag_name <- tag_name
-    dots$tag_type <- tag_type
-
-    do.call(what = tag, args = dots)
+    .new_tag(
+      tag_name = tag_name,
+      dots = .list2(...),
+      tag_type = tag_type
+    )
   }
 }
 
