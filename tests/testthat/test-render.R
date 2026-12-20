@@ -370,6 +370,52 @@ test_that("render errors on multi-element text children", {
   expect_error(render(tags$p(c("a", "b"))), "length 1")
 })
 
+test_that("render handles length-1 S3 atomic children and errors on multi-element ones", {
+  expect_equal(render(tags$div(factor("a"))), "<div>a</div>")
+  expect_equal(
+    render(tags$div(as.Date("2026-01-01"))),
+    "<div>2026-01-01</div>"
+  )
+  expect_equal(render(tags$div(I("a & b"))), "<div>a &amp; b</div>")
+
+  expect_error(
+    render(tags$div(factor(c("a", "b")))),
+    "length-1 character vector"
+  )
+  expect_error(
+    render(tags$div(as.Date(c("2026-01-01", "2026-01-02")))),
+    "length-1 character vector"
+  )
+  expect_error(
+    render(tags$div(I(c("a", "b")))),
+    "length-1 character vector"
+  )
+})
+
+test_that("render errors when a custom S3 render method returns non-scalar or non-character", {
+  registerS3method(
+    "render",
+    "bad_len_widget",
+    function(x, ...) c("<a/>", "<b/>"),
+    envir = asNamespace("hypertext")
+  )
+  registerS3method(
+    "render",
+    "bad_type_widget",
+    function(x, ...) 42L,
+    envir = asNamespace("hypertext")
+  )
+
+  expect_error(
+    render(tags$div(structure(list(), class = "bad_len_widget"))),
+    "length-1 character vector"
+  )
+  expect_error(
+    render(tags$div(structure(list(), class = "bad_type_widget"))),
+    "length-1 character vector"
+  )
+})
+
 test_that("render escapes named scalar character attributes and text children", {
   expect_equal(
     render(tags$p(title = c(k = "a & b"), c(x = "1 < 2"))),

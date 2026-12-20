@@ -526,7 +526,18 @@ doctype <- function() {
     return(c(ESC = as.character(x)))
   }
 
-  unname(render(x))
+  out <- render(x)
+  if (!is.character(out) || length(out) != 1L) {
+    stop(
+      "rendered child must be a length-1 character vector, got ",
+      typeof(out),
+      " of length ",
+      length(out),
+      call. = FALSE
+    )
+  }
+
+  unname(out)
 }
 
 #' Render a node tree in one pass: walk, flatten once, batch-escape, collapse
