@@ -15,6 +15,7 @@ html element construction for R.
 - dependency-free. zero package imports. lightweight is the right weight, as suggested in the [tinyverse](https://www.tinyverse.org/) philosophy.
 - does **not** implement templating, dependency management, or widgets/framework integrations.
 - heavily inspired by [{htmltools}](https://github.com/rstudio/htmltools).
+- extremely fast. see [benchmarks](https://sigflux.github.io/hypertext/articles/benchmarks.html).
 
 ## installation
 

@@ -35,6 +35,7 @@ html nodes and rendering them to a string.
 - does **not** implement templating, dependency management, or
   widgets/framework integrations.
 - heavily inspired by [{htmltools}](https://github.com/rstudio/htmltools).
+- extremely fast. see [benchmarks](https://sigflux.github.io/hypertext/articles/benchmarks.html).
 
 ## installation
 
