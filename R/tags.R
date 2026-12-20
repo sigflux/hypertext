@@ -165,20 +165,20 @@
   nms <- names(dots)
   if (is.null(nms)) {
     attrs <- list()
-    children <- if (identical(tag_type, "normal") && length(dots)) {
-      .flatten_children(dots)
-    } else {
-      list()
-    }
+    children <- switch(
+      EXPR = tag_type,
+      normal = .flatten_children(dots),
+      void = list()
+    )
   } else {
     attrs_lgl <- nzchar(nms)
     attrs <- dots[attrs_lgl]
-    children <- if (identical(tag_type, "normal")) {
+    children <- switch(
+      EXPR = tag_type,
       # flatten any bare lists among children so users can splice
-      .flatten_children(dots[!attrs_lgl])
-    } else {
-      list()
-    }
+      normal = .flatten_children(dots[!attrs_lgl]),
+      void = list()
+    )
   }
 
   out <- list(
