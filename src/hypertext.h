@@ -23,8 +23,8 @@ SEXP C_render_attrs(SEXP attrs);
 SEXP C_escape_html(SEXP x);
 SEXP C_flatten_children(SEXP x);
 
-/* C entry points registered via .External() */
-SEXP C_ext_tag(SEXP args);
-SEXP C_ext_tag_list(SEXP args);
+/* C entry points registered via .External2() */
+SEXP C_ext_tag(SEXP call, SEXP op, SEXP args, SEXP rho);
+SEXP C_ext_tag_list(SEXP call, SEXP op, SEXP args, SEXP rho);
 
 #endif /* HYPERTEXT_H */

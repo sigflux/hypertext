@@ -82,7 +82,7 @@ tag <- function(
 ) {
   tag_type <- match.arg(arg = tag_type)
 
-  .External(C_ext_tag, tag_name, tag_type, ...)
+  .External2(C_ext_tag, list(tag_name, tag_type), ...length())
 }
 
 #' Create a tag list (sibling container)
@@ -99,7 +99,7 @@ tag <- function(
 #' render(tl)
 #' @export
 tag_list <- function(...) {
-  .External(C_ext_tag_list, ...)
+  .External2(C_ext_tag_list, ...length())
 }
 
 #' Mark a string as raw HTML
@@ -375,9 +375,10 @@ print.hypertext.raw <- print.hypertext.tag
 ) {
   force(tag_name)
   tag_type <- match.arg(arg = tag_type)
+  meta <- list(tag_name, tag_type)
 
   function(...) {
-    .External(C_ext_tag, tag_name, tag_type, ...)
+    .External2(C_ext_tag, meta, ...length())
   }
 }
 
