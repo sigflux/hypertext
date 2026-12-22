@@ -8,6 +8,8 @@ website:
   repo-url: https://github.com/sigflux/hypertext
   navbar:
     left:
+      - text: home
+        href: index.qmd
       - text: components
         href: articles/components.qmd
       - text: svg
