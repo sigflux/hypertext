@@ -3,13 +3,12 @@
 ## Breaking changes
 
 - `render()` is now a plain function rather than an S3 generic; `render.hypertext.tag()`, `render.hypertext.raw()`, `render.list()`, and `render.default()` have been removed. `render()` directly supports `hypertext.tag`, `hypertext.raw`, `hypertext.tag.list`, plain lists (and S3 `"list"` subclasses), `NULL`, and length-1 scalar values (including `Date`, `factor`, `POSIXct`, and `I()` via `as.character()`).
-- Dropped trailing-comma tolerance (`.list2()`) in `tags$*()` and `tag_list()`.
 
 ## Performance & internals
 
 - Rewrote core internals in dependency-free C (`src/render.c`, `src/tags.c`, `src/init.c`):
   - Single-pass HTML renderer (`render()`) writing directly into a stack-backed growable buffer with inline UTF-8-safe HTML escaping (~140x–210x faster rendering than v1.4.0).
-  - Direct `.External()` tag and `tag_list()` constructors with linear O(N) child flattening (~8x–9x faster tag construction; ~15x–20x faster end-to-end on real multi-page sites, and >250x faster on wide 4,000-row tables).
+  - Direct `.External2()` tag and `tag_list()` constructors with native C trailing-comma support (now also in `tag()`) and linear O(N) child flattening (~8x–9x faster tag construction; ~15x–20x faster end-to-end on real multi-page sites, and >250x faster on wide 4,000-row tables).
   - Vectorised C HTML escaping and shared attribute rendering for both `render()` and `print()`.
 - Added John Coene (`@JohnCoene`) as a contributor for initial rendering vectorisation work (#20).
 
