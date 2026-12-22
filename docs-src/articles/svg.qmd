@@ -49,11 +49,13 @@ orb <- tags$svg(
 )
 ```
 
-```{r render-first-shape, results = "asis"}
+::: {.demo-output}
+```{r render-first-shape, echo = FALSE, results = "asis"}
 cat(
   render(orb)
 )
 ```
+:::
 
 named arguments become svg attributes. so `cx`, `cy`, `r`, `fill`, and
 `stroke` are all rendered directly onto the `<circle>` element.
@@ -111,11 +113,13 @@ shape_tray <- tags$svg(
 )
 ```
 
-```{r render-shape-tray, results = "asis"}
+::: {.demo-output}
+```{r render-shape-tray, echo = FALSE, results = "asis"}
 cat(
   render(shape_tray)
 )
 ```
+:::
 
 you can already see the pattern: svg is not special to `hypertext`. it is
 the same tag nesting model, with a different set of elements and attributes.
@@ -181,11 +185,13 @@ night_sky <- Svg(
 )
 ```
 
-```{r render-use-svg-component, results = "asis"}
+::: {.demo-output}
+```{r render-use-svg-component, echo = FALSE, results = "asis"}
 cat(
   render(night_sky)
 )
 ```
+:::
 
 that is the same `...` technique from html components. the component owns the
 outer structure; the caller owns the inner content.
@@ -266,7 +272,7 @@ Spark <- function(
 
 now a scene is just composition:
 
-```{r render-shape-components, results = "asis"}
+```{r use-shape-components}
 scene <- Svg(
   width = 520,
   height = 220,
@@ -285,11 +291,15 @@ scene <- Svg(
   Spark(x = 78, y = 46, size = 9, color = "#bae6fd"),
   Spark(x = 460, y = 150, size = 8, color = "#fecdd3")
 )
+```
 
+::: {.demo-output}
+```{r render-shape-components, echo = FALSE, results = "asis"}
 cat(
   render(scene)
 )
 ```
+:::
 
 ## defs and gradients
 
@@ -341,7 +351,7 @@ LinearGradient <- function(id, colors) {
 
 here it is inside a small mark:
 
-```{r render-gradient-component, results = "asis"}
+```{r use-gradient-component}
 signal_mark <- Svg(
   width = 520,
   height = 220,
@@ -384,11 +394,15 @@ signal_mark <- Svg(
     "components, gradients, paths, and text"
   )
 )
+```
 
+::: {.demo-output}
+```{r render-gradient-component, echo = FALSE, results = "asis"}
 cat(
   render(signal_mark)
 )
 ```
+:::
 
 the gradient is not drawn by itself. it becomes useful when another element
 references it. this is the same idea as defining a function and calling it
@@ -526,7 +540,7 @@ BarChart <- function(
 }
 ```
 
-```{r render-bar-chart, results = "asis"}
+```{r use-bar-chart}
 launch_scores <- c(
   alpha = 42,
   beta = 68,
@@ -536,11 +550,15 @@ launch_scores <- c(
 )
 
 chart_a <- BarChart(launch_scores)
+```
 
+::: {.demo-output}
+```{r render-bar-chart, echo = FALSE, results = "asis"}
 cat(
   render(chart_a)
 )
 ```
+:::
 
 `lapply()` returns a plain list of `<g>` nodes. because that list is passed
 inside `Svg()`, `hypertext` flattens it into sibling children of the svg.
@@ -550,7 +568,7 @@ inside `Svg()`, `hypertext` flattens it into sibling children of the svg.
 now reuse the same chart on a base R dataset. `VADeaths` is a matrix of
 mortality rates per 1000. we'll take the `"Rural Male"` column.
 
-```{r real-data-chart, results = "asis"}
+```{r real-data-chart}
 rural_male <- VADeaths[, "Rural Male"]
 
 chart_b <- BarChart(
@@ -559,11 +577,15 @@ chart_b <- BarChart(
   height = 280,
   title = "VADeaths: rural male"
 )
+```
 
+::: {.demo-output}
+```{r render-real-data-chart, echo = FALSE, results = "asis"}
 cat(
   render(chart_b)
 )
 ```
+:::
 
 the chart did not need to know where the data came from. it only needed a
 named numeric vector. that is the sweet spot for components: accept a simple
@@ -624,7 +646,7 @@ SignalDot <- function(
 }
 ```
 
-```{r render-animation, results = "asis"}
+```{r use-animation}
 live_signal <- Svg(
   width = 520,
   height = 180,
@@ -655,11 +677,15 @@ live_signal <- Svg(
   ),
   SignalDot(x = 440, y = 90)
 )
+```
 
+::: {.demo-output}
+```{r render-animation, echo = FALSE, results = "asis"}
 cat(
   render(live_signal)
 )
 ```
+:::
 
 ## final composition
 
@@ -769,17 +795,21 @@ MetricCard <- function(label, value, points) {
 }
 ```
 
-```{r render-metric-card, results = "asis"}
+```{r use-metric-card}
 metric <- MetricCard(
   label = "RENDER PIPELINE",
   value = "98.7%",
   points = c(28, 35, 31, 48, 44, 62, 58, 79, 86)
 )
+```
 
+::: {.demo-output}
+```{r render-metric-card, echo = FALSE, results = "asis"}
 cat(
   render(metric)
 )
 ```
+:::
 
 the important part is not that this is a charting library. it is not. the
 important part is that `hypertext` gives you the raw building blocks. when you
