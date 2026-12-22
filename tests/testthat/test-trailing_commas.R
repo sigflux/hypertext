@@ -539,3 +539,89 @@ test_that("trailing comma works with forwarded ellipsis in functions", {
     "<!DOCTYPE html><html></html><head><meta charset=\"utf-8\" /></head><body><main class=\"main\"><div><h3>hello, world</h3><p>this is a test</p></div></main></body>"
   )
 })
+
+
+# -- trailing commas in tag() -----------------------------------------------
+
+test_that("trailing comma works in custom tag() for normal and void elements", {
+  card <- tag(
+    tag_name = "my-card",
+    class = "shadow",
+    tag("my-header", "Title", ),
+    tag("my-body", "Body", ),
+  )
+  expect_equal(
+    render(card),
+    '<my-card class="shadow"><my-header>Title</my-header><my-body>Body</my-body></my-card>'
+  )
+
+  icon <- tag(
+    tag_name = "my-icon",
+    name = "home",
+    tag_type = "void",
+  )
+  expect_equal(render(icon), '<my-icon name="home" />')
+})
+
+# -- real missing arguments still error -------------------------------------
+
+test_that("non-trailing or named missing arguments throw in tags$*(), tag(), and tag_list()", {
+  expect_error(tags$div(,), "argument is missing, with no default")
+  expect_error(tags$div("a", , ), "argument is missing, with no default")
+  expect_error(tags$div("a", , "c"), "argument is missing, with no default")
+  expect_error(tags$div(class = ), "argument is missing, with no default")
+
+  expect_error(tag("div", ,), "argument is missing, with no default")
+  expect_error(tag("div", "a", , "c"), "argument is missing, with no default")
+
+  expect_error(tag_list(,), "argument is missing, with no default")
+  expect_error(tag_list("a", , "c"), "argument is missing, with no default")
+  expect_error(tag_list(a = ), "argument is missing, with no default")
+})
+
+test_that("omitted formal arguments still throw when passed into tags or tag_list", {
+  f_tag <- function(a) tags$div(a, )
+  f_tl <- function(a) tag_list(a, )
+
+  expect_error(f_tag(), 'argument "a" is missing, with no default')
+  expect_error(f_tl(), 'argument "a" is missing, with no default')
+})
+
+# -- forwarded empty dots with trailing comma -------------------------------
+
+test_that("forwarded empty dots with trailing comma work in tags$*() and tag_list()", {
+  f_tag <- function(...) tags$div(..., )
+  f_tl <- function(...) tag_list(..., )
+
+  expect_equal(render(f_tag()), "<div></div>")
+  expect_length(f_tl(), 0L)
+})
+
+# -- > 32 arguments (heap fallback path in C) -------------------------------
+
+test_that("trailing commas work with > 32 arguments in tags$*() and tag_list()", {
+  node <- tags$div(
+    class = "many",
+    "1", "2", "3", "4", "5", "6", "7", "8", "9", "10",
+    "11", "12", "13", "14", "15", "16", "17", "18", "19", "20",
+    "21", "22", "23", "24", "25", "26", "27", "28", "29", "30",
+    "31", "32", "33", "34", "35",
+  )
+  expect_length(node$children, 35L)
+  expect_equal(node$attrs$class, "many")
+
+  tl <- tag_list(
+    "1", "2", "3", "4", "5", "6", "7", "8", "9", "10",
+    "11", "12", "13", "14", "15", "16", "17", "18", "19", "20",
+    "21", "22", "23", "24", "25", "26", "27", "28", "29", "30",
+    "31", "32", "33", "34", "35",
+  )
+  expect_length(tl, 35L)
+})
+
+# -- do.call with quote = TRUE ----------------------------------------------
+
+test_that("do.call(..., quote = TRUE) does not double-evaluate arguments", {
+  node <- do.call(tags$div, list(quote(nonexistent_symbol)), quote = TRUE)
+  expect_identical(node$children[[1L]], quote(nonexistent_symbol))
+})

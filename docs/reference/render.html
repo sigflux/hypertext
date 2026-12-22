@@ -128,12 +128,20 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
           <div class="collapse navbar-collapse" id="navbarCollapse">
             <ul class="navbar-nav navbar-nav-scroll me-auto">
   <li class="nav-item">
+    <a class="nav-link" href="../index.html"> 
+<span class="menu-text">home</span></a>
+  </li>  
+  <li class="nav-item">
     <a class="nav-link" href="../articles/components.html"> 
 <span class="menu-text">components</span></a>
   </li>  
   <li class="nav-item">
     <a class="nav-link" href="../articles/svg.html"> 
 <span class="menu-text">svg</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../articles/benchmarks.html"> 
+<span class="menu-text">benchmarks</span></a>
   </li>  
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
@@ -191,8 +199,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="render-an-html-node-tree-to-a-character-string" class="level2">
 <h2 class="anchored" data-anchor-id="render-an-html-node-tree-to-a-character-string">render an HTML node tree to a character string</h2>
 <p>Converts a <code>hypertext.tag</code> object and all its descendants into an HTML string. Text children are escaped; nested <code>hypertext.tag</code> children are rendered recursively.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">render</span>(x, ...)</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">render</span>(x, <span class="at">file =</span> <span class="st">""</span>, <span class="at">write_mode =</span> <span class="fu">c</span>(<span class="st">"overwrite"</span>, <span class="st">"append"</span>), ...)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">render</span>(x, <span class="at">file =</span> <span class="st">""</span>, <span class="at">write_mode =</span> <span class="fu">c</span>(<span class="st">"overwrite"</span>, <span class="st">"append"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="arguments" class="level2">
 <h2 class="anchored" data-anchor-id="arguments">arguments</h2>
@@ -200,10 +207,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <dt><code>x</code></dt>
 <dd>
 <p><code>hypertext.tag</code> object, a string, or a list of these /// Required.</p>
-</dd>
-<dt><code>...</code></dt>
-<dd>
-<p>Further arguments passed from or to other methods.</p>
 </dd>
 <dt><code>file</code></dt>
 <dd>

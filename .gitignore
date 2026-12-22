@@ -48,3 +48,8 @@ dev.R
 
 /.quarto/
 **/*.quarto_ipynb
+
+# Compiled C artifacts
+src/*.o
+src/*.so
+src/*.dll

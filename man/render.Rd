@@ -2,26 +2,12 @@
 % Please edit documentation in R/tags.R
 \name{render}
 \alias{render}
-\alias{render.hypertext.tag}
-\alias{render.default}
-\alias{render.hypertext.raw}
-\alias{render.list}
 \title{Render an HTML node tree to a character string}
 \usage{
-render(x, ...)
-
-\method{render}{hypertext.tag}(x, file = "", write_mode = c("overwrite", "append"), ...)
-
-\method{render}{default}(x, file = "", write_mode = c("overwrite", "append"), ...)
-
-\method{render}{hypertext.raw}(x, file = "", write_mode = c("overwrite", "append"), ...)
-
-\method{render}{list}(x, file = "", write_mode = c("overwrite", "append"), ...)
+render(x, file = "", write_mode = c("overwrite", "append"))
 }
 \arguments{
 \item{x}{\code{hypertext.tag} object, a string, or a list of these /// Required.}
-
-\item{...}{Further arguments passed from or to other methods.}
 
 \item{file}{String /// Optional.
 Path to file to print to.}

@@ -10,11 +10,12 @@
 
 html element construction for R.
 
-`hypertext` provides a deterministic, framework-agnostic DSL for building html nodes and rendering them to a string.
+`{hypertext}` provides a deterministic, framework-agnostic DSL for building html nodes and rendering them to a string.
 
-- dependency-free. zero package imports. lightweight is the right weight, as suggested in the [tinyverse](https://www.tinyverse.org/) philosophy.
+- dependency-free. zero package imports.
+- extremely fast. see [benchmarks](https://sigflux.github.io/hypertext/articles/benchmarks.html).
+- heavily inspired by `{htmltools}`.
 - does **not** implement templating, dependency management, or widgets/framework integrations.
-- heavily inspired by [{htmltools}](https://github.com/rstudio/htmltools).
 
 ## installation
 
@@ -242,22 +243,22 @@ library(hypertext)
 app <- Ambiorix$new(port = 3000L)
 
 app$get("/", function(req, res) {
-  html <- tags$h1("hello, world!") |>
-    render()
+  content <- tags$h1("hello, world!")
+  html <- render(content)
 
   res$send(html)
 })
 
 app$get("/about", function(req, res) {
-  html <- tag_list(
+  content <- tag_list(
     tags$h1("about us"),
     tags$p(
       "minimal ",
       tags$strong("html construction"),
       " for R."
     )
-  ) |>
-    render()
+  )
+  html <- render(content)
 
   res$send(html)
 })
@@ -265,14 +266,14 @@ app$get("/about", function(req, res) {
 app$get("/team", function(req, res) {
   teammates <- c("you", "me", "other")
 
-  html <- tags$div(
+  content <- tags$div(
     class = "team",
     tags$p("meet the team:"),
     tags$ul(
       lapply(teammates, tags$li)
     )
-  ) |>
-    render()
+  )
+  html <- render(content)
 
   res$send(html)
 })

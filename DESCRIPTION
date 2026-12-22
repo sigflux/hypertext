@@ -1,10 +1,12 @@
 Package: hypertext
 Title: 'HTML' Element Construction
-Version: 1.4.0
+Version: 2.0.0
 Authors@R: 
     c(
       person("Kennedy", "Mwavu", , "mwavukennedy@gmail.com", role = c("aut", "cre"),
            comment = c(ORCID = "0009-0006-3157-7234")),
+      person("John", "Coene", , "jcoenep@gmail.com", role = "ctb",
+           comment = c(ORCID = "0000-0002-6637-4107")),
       person("Sigflux", role = c("cph", "fnd"))
     )
 Description: Provides a deterministic, framework-agnostic Domain-Specific Language for building

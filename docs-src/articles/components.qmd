@@ -42,16 +42,18 @@ btn <- tags$button(
 in your app and depending on your styling, this snippet might look
 like this:
 
-```{r btn-render, results = "asis"}
+::: {.demo-output}
+```{r btn-render, echo = FALSE, results = "asis"}
 cat(
   render(btn)
 )
 ```
+:::
 
 if you want to re-use this snippet in other parts of your app,
 you need to convert it to a component:
 
-```{r btn-component, results = "asis"}
+```{r btn-component}
 Button <- function() {
   tags$button(
     type = "button",
@@ -59,11 +61,15 @@ Button <- function() {
     "Click Me!"
   )
 }
+```
 
+::: {.demo-output}
+```{r render-btn-component, echo = FALSE, results = "asis"}
 cat(
   render(Button())
 )
 ```
+:::
 that'd be the default button rendered. but sometimes, you need to tweak
 the button a little bit. so let's identify the moving parts:
 
@@ -115,7 +121,7 @@ Button <- function(
 see how this works? we even added some function docs there. practically,
 you'd call the component like this:
 
-```{r call-improved-btn-component, results = "asis"}
+```{r call-improved-btn-component}
 btn_a <- Button(
   label = "Are you sure?",
   class = "btn-warning"
@@ -136,22 +142,24 @@ btn_d <- Button(
   label = "Delete",
   class = "btn-danger"
 )
-```
 
-and this how those would look:
-
-```{r render-improved-btn-component, results = "asis"}
 my_btns <- tag_list(
   btn_a,
   btn_b,
   btn_c,
   btn_d
 )
+```
 
+and this how those would look:
+
+::: {.demo-output}
+```{r render-improved-btn-component, echo = FALSE, results = "asis"}
 cat(
   render(my_btns)
 )
 ```
+:::
 
 ## composition
 
@@ -216,13 +224,15 @@ badge_c <- Badge("stable", variant = "success")
 the caller controls the label and colour; the structure is fixed inside
 the function.
 
-```{r basic-components-badges, results = "asis"}
+::: {.demo-output}
+```{r basic-components-badges, echo = FALSE, results = "asis"}
 cat(
   render(badge_a),
   render(badge_b),
   render(badge_c)
 )
 ```
+:::
 
 components can wrap other components.
 
@@ -316,7 +326,8 @@ alert_d <- Alert(
 again, depending on your styling and the classes you apply, those
 might look like this in your app:
 
-```{r composition-alerts, results = "asis"}
+::: {.demo-output}
+```{r composition-alerts, echo = FALSE, results = "asis"}
 cat(
   render(alert_a),
   render(alert_b),
@@ -324,6 +335,7 @@ cat(
   render(alert_d)
 )
 ```
+:::
 
 in that `Alert()` example, `dismiss_btn` is a conditional child, that's
 why we set it to `NULL` by default. `hypertext` tags drop all `NULL`
@@ -389,20 +401,22 @@ card_b <- Card(
     class = "btn-sm btn-primary"
   )
 )
-```
 
-and here's how those might look:
-
-```{r ellipsis-cards, results = "asis"}
 cards <- tag_list(
   card_a,
   card_b
 )
+```
 
+and here's how those might look:
+
+::: {.demo-output}
+```{r ellipsis-cards, echo = FALSE, results = "asis"}
 cat(
   render(cards)
 )
 ```
+:::
 
 inside `Card()`, the `...` are forwarded into `tags$div(class = "card-body")`.
 that means each call site can decide whether the body is plain text, a
@@ -451,11 +465,13 @@ todos <- c(
 todo_list <- ListGroup(todos)
 ```
 
-```{r render-list-group, results = "asis"}
+::: {.demo-output}
+```{r render-list-group, echo = FALSE, results = "asis"}
 cat(
   render(todo_list)
 )
 ```
+:::
 
 `lapply()` returns a plain list of `tags$li()` nodes. because that list is
 passed inside `tags$ul()`, `hypertext` treats each item as a child of the

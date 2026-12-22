@@ -113,6 +113,11 @@ test_that("render.list handles empty list", {
   expect_equal(render(list()), "")
 })
 
+test_that("render.list drops NULL elements", {
+  expect_equal(render(list(NULL)), "")
+  expect_equal(render(list(tags$p("a"), NULL, tags$p("b"))), "<p>a</p><p>b</p>")
+})
+
 test_that("render.list handles single element", {
   nodes <- list(tags$div("one"))
   expect_equal(render(nodes), "<div>one</div>")
@@ -339,18 +344,6 @@ test_that("flat renderer matches node-by-node rendering on a mixed tree", {
   )
 })
 
-test_that("render falls back to user S3 methods for unknown child classes", {
-  render.my_widget <- function(x, ...) "<widget/>"
-  registerS3method(
-    "render",
-    "my_widget",
-    render.my_widget,
-    envir = asNamespace("hypertext")
-  )
-  w <- structure("ignored", class = "my_widget")
-  expect_equal(render(tags$div(w)), "<div><widget/></div>")
-})
-
 test_that("grep pre-filter escapes every special character and skips clean text", {
   expect_equal(render(tags$p("it's")), "<p>it&#39;s</p>")
   expect_equal(render(tags$p("\"q\"")), "<p>&quot;q&quot;</p>")
@@ -363,4 +356,85 @@ test_that("grep pre-filter escapes every special character and skips clean text"
 
 test_that("render errors on multi-element text children", {
   expect_error(render(tags$p(c("a", "b"))), "length 1")
+})
+
+test_that("render handles length-1 S3 atomic children and errors on multi-element ones", {
+  expect_equal(render(tags$div(factor("a"))), "<div>a</div>")
+  expect_equal(
+    render(tags$div(as.Date("2026-01-01"))),
+    "<div>2026-01-01</div>"
+  )
+  expect_equal(render(tags$div(I("a & b"))), "<div>a &amp; b</div>")
+
+  expect_error(
+    render(tags$div(factor(c("a", "b")))),
+    "length-1 character vector"
+  )
+  expect_error(
+    render(tags$div(as.Date(c("2026-01-01", "2026-01-02")))),
+    "length-1 character vector"
+  )
+  expect_error(
+    render(tags$div(I(c("a", "b")))),
+    "length-1 character vector"
+  )
+})
+
+test_that("render handles S3 list subclasses without infinite recursion", {
+  obj <- structure(list(tags$p("hi")), class = c("my_list", "list"))
+  nested <- structure(list(obj, tags$span("!")), class = c("my_list", "list"))
+
+  expect_equal(render(obj), "<p>hi</p>")
+  expect_equal(render(tag_list(obj)), "<p>hi</p>")
+  expect_equal(render(tags$div(obj)), "<div><p>hi</p></div>")
+  expect_equal(render(nested), "<p>hi</p><span>!</span>")
+})
+
+test_that("render handles large HTML output exceeding 4KB stack buffer", {
+  rows <- lapply(1:500, function(i) {
+    tags$tr(tags$td(paste("Row", i, "& <data>")))
+  })
+  html <- render(tags$table(tags$tbody(rows)))
+  expect_true(nchar(html) > 15000L)
+  expect_match(
+    html,
+    "^<table><tbody><tr><td>Row 1 &amp; &lt;data&gt;</td></tr>"
+  )
+  expect_match(
+    html,
+    "<tr><td>Row 500 &amp; &lt;data&gt;</td></tr></tbody></table>$"
+  )
+})
+
+test_that("render preserves UTF-8 multibyte characters alongside HTML escaping", {
+  node <- tags$p(
+    title = "R \u2014 'fun' & <fast>",
+    "Hello \u2014 \u2018world\u2019 & <tags>"
+  )
+  expect_equal(
+    render(node),
+    "<p title=\"R \u2014 &#39;fun&#39; &amp; &lt;fast&gt;\">Hello \u2014 \u2018world\u2019 &amp; &lt;tags&gt;</p>"
+  )
+})
+
+test_that("mutating names or class on a tag does not affect subsequent tags", {
+  a <- tags$div("one")
+  names(a)[1] <- "mutated"
+  class(a) <- "other"
+
+  b <- tags$div("two")
+  expect_identical(names(b), c("tag", "attrs", "children", "tag_type"))
+  expect_identical(class(b), "hypertext.tag")
+  expect_equal(render(b), "<div>two</div>")
+})
+
+test_that("render escapes named scalar character attributes and text children", {
+  expect_equal(
+    render(tags$p(title = c(k = "a & b"), c(x = "1 < 2"))),
+    '<p title="a &amp; b">1 &lt; 2</p>'
+  )
+  expect_equal(
+    render(tags$p(c(x = "1 < 2"), c(y = "3 > 2"))),
+    "<p>1 &lt; 23 &gt; 2</p>"
+  )
 })

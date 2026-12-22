@@ -1,0 +1,434 @@
+---
+title: "benchmarks"
+description: >
+  performance comparison of hypertext against htmltools across
+  realistic pages and data tables.
+---
+
+the benchmarks below compare `htmltools` (`0.5.9`) against `hypertext`
+(`2.0.0`) on identical workloads. measured on R 4.6.2 (x86_64 Linux,
+byte-compiled installs), median of 5 full rounds with adaptive iterations per
+workload.
+
+## results
+
+::: {.panel-tabset .nav-underline}
+
+### end-to-end (build + render)
+
+::: {.table-responsive}
+| workload | tags | `htmltools` (`doRenderTags`) | `hypertext` | speedup |
+|---|---:|---:|---:|---:|
+| marketing page | ~115 | 4.87 ms | 0.17 ms | **29.3x** |
+| dashboard | ~1,365 | 54.00 ms | 2.01 ms | **26.8x** |
+| 300x10 table | ~3,314 | 128.00 ms | 9.59 ms | **13.3x** |
+| 1,000x4 table | ~5,008 | 186.00 ms | 8.94 ms | **20.8x** |
+| 5,000x100 table | ~505,103 | 127,927 ms (127.93 s) | 423 ms (0.42 s) | **302.4x** |
+
+: {.table-sm .table-hover .text-nowrap}
+:::
+
+### build only (tree construction)
+
+::: {.table-responsive}
+| workload | tags | `htmltools` | `hypertext` | speedup |
+|---|---:|---:|---:|---:|
+| marketing page | ~115 | 1.12 ms | 0.16 ms | **7.2x** |
+| dashboard | ~1,365 | 14.33 ms | 1.86 ms | **7.7x** |
+| 300x10 table | ~3,314 | 38.25 ms | 9.21 ms | **4.2x** |
+| 1,000x4 table | ~5,008 | 53.33 ms | 8.82 ms | **6.0x** |
+| 5,000x100 table | ~505,103 | 6,181 ms (6.18 s) | 355 ms (0.36 s) | **17.4x** |
+
+: {.table-sm .table-hover .text-nowrap}
+:::
+
+### render only (tree to HTML string)
+
+::: {.table-responsive}
+| workload | tags | `htmltools::doRenderTags()` | `hypertext::render()` | speedup |
+|---|---:|---:|---:|---:|
+| marketing page | ~115 | 3.71 ms | 0.010 ms | **359x** |
+| dashboard | ~1,365 | 39.50 ms | 0.100 ms | **395x** |
+| 300x10 table | ~3,314 | 89.50 ms | 0.227 ms | **394x** |
+| 1,000x4 table | ~5,008 | 134.50 ms | 0.358 ms | **376x** |
+| 5,000x100 table | ~505,103 | 123,838 ms (123.84 s) | 102 ms (0.102 s) | **1,214x** |
+
+: {.table-sm .table-hover .text-nowrap}
+:::
+
+:::
+
+## reproducible script
+
+run the script below to reproduce these numbers on your machine (requires only
+`hypertext` and `htmltools`):
+
+```r
+library(hypertext)
+library(htmltools)
+
+#' Build a marketing page workload generator
+#'
+#' Creates a zero-argument function that constructs a full marketing page
+#' (~115 tags) with header navigation, hero section, 12 feature cards,
+#' 3 pricing tiers, and footer.
+#'
+#' @param t Named list /// Required.
+#'          Tag constructor list (`hypertext::tags` or `htmltools::tags`).
+#'
+#' @param tl Function /// Required.
+#'           Sibling container constructor (`hypertext::tag_list` or
+#'           `htmltools::tagList`).
+#'
+#' @param raw_fn Function /// Required.
+#'               Raw HTML wrapper (`hypertext::raw_html` or `htmltools::HTML`).
+#'
+#' @return Function taking no arguments and returning a tag tree.
+make_marketing <- function(t, tl, raw_fn) {
+  function() {
+    tl(
+      raw_fn("<!DOCTYPE html>"),
+      t$html(
+        lang = "en",
+        t$head(
+          t$meta(charset = "utf-8"),
+          t$meta(
+            name = "viewport",
+            content = "width=device-width, initial-scale=1"
+          ),
+          t$title("Acme Product - Fast HTML"),
+          t$link(rel = "stylesheet", href = "/assets/app.css")
+        ),
+        t$body(
+          t$header(
+            class = "site-header",
+            t$nav(
+              class = "nav",
+              t$a(href = "/", class = "brand", "Acme"),
+              t$ul(
+                class = "nav-links",
+                lapply(
+                  c("Features", "Pricing", "Docs", "Blog", "Contact"),
+                  function(x) {
+                    t$li(t$a(href = paste0("/", tolower(x)), x))
+                  }
+                )
+              )
+            )
+          ),
+          t$main(
+            t$section(
+              class = "hero",
+              t$h1("Build faster web pages in R"),
+              t$p(
+                class = "lead",
+                "Simple, composable HTML tags with zero dependencies."
+              ),
+              t$div(
+                class = "cta-group",
+                t$a(href = "/start", class = "btn btn-primary", "Get Started"),
+                t$a(href = "/docs", class = "btn btn-secondary", "Read Docs")
+              )
+            ),
+            t$section(
+              class = "features",
+              t$h2("Features"),
+              t$div(
+                class = "grid",
+                lapply(1:12, function(i) {
+                  t$article(
+                    class = "card",
+                    t$h3(paste("Feature", i)),
+                    t$p(
+                      "Description text for feature number ",
+                      as.character(i),
+                      "."
+                    ),
+                    t$a(href = paste0("#f", i), "Learn more")
+                  )
+                })
+              )
+            ),
+            t$section(
+              class = "pricing",
+              t$h2("Pricing"),
+              t$div(
+                class = "tiers",
+                lapply(c("Starter", "Pro", "Enterprise"), function(tier) {
+                  t$div(
+                    class = "tier",
+                    t$h3(tier),
+                    t$p(class = "price", "$99/mo"),
+                    t$ul(lapply(1:4, function(k) t$li(paste("Benefit", k)))),
+                    t$button(
+                      type = "button",
+                      class = "btn",
+                      paste("Choose", tier)
+                    )
+                  )
+                })
+              )
+            )
+          ),
+          t$footer(class = "site-footer", t$p("Copyright 2026 Acme Inc."))
+        )
+      )
+    )
+  }
+}
+
+#' Build a dashboard workload generator
+#'
+#' Creates a zero-argument function that constructs an analytics dashboard
+#' (~1,365 tags) with a sidebar, topbar, 8 KPI cards, a 110-row data table,
+#' and a 25-item activity feed.
+#'
+#' @param t Named list /// Required.
+#'          Tag constructor list (`hypertext::tags` or `htmltools::tags`).
+#'
+#' @return Function taking no arguments and returning a tag tree.
+make_dashboard <- function(t) {
+  function() {
+    t$div(
+      class = "dashboard",
+      t$aside(
+        class = "sidebar",
+        t$h2("Analytics"),
+        t$nav(t$ul(
+          lapply(1:10, function(i) {
+            t$li(t$a(
+              href = paste0("/s-", i),
+              class = "nav-item",
+              paste("Section", i)
+            ))
+          })
+        ))
+      ),
+      t$main(
+        class = "main-content",
+        t$header(
+          class = "topbar",
+          t$h1("Overview"),
+          t$div(
+            class = "actions",
+            t$input(type = "search", placeholder = "Search..."),
+            t$button(type = "button", class = "btn", "Export")
+          )
+        ),
+        t$section(
+          class = "kpis",
+          lapply(1:8, function(i) {
+            t$div(
+              class = "kpi-card",
+              t$span(class = "label", paste("Metric", i)),
+              t$strong(class = "value", as.character(i * 1234L)),
+              t$small(class = "delta", "+4.2%")
+            )
+          })
+        ),
+        t$section(
+          class = "table-section",
+          t$table(
+            class = "data-table",
+            t$thead(t$tr(lapply(
+              c(
+                "ID",
+                "User",
+                "Status",
+                "Region",
+                "Plan",
+                "MRR",
+                "Updated",
+                "Action"
+              ),
+              t$th
+            ))),
+            t$tbody(lapply(1:110, function(r) {
+              t$tr(
+                class = if (r %% 2L == 0L) "even" else "odd",
+                t$td(as.character(r)),
+                t$td(paste0("user_", r)),
+                t$td(t$span(class = "badge", "Active")),
+                t$td("US-East"),
+                t$td("Pro"),
+                t$td("$199"),
+                t$td("2026-12-20"),
+                t$td(t$a(href = paste0("/u/", r), "View"))
+              )
+            }))
+          )
+        ),
+        t$section(
+          class = "feed",
+          t$h2("Recent Activity"),
+          t$ul(lapply(1:25, function(i) {
+            t$li(
+              t$span(class = "time", paste0(i, "m ago")),
+              t$span(class = "msg", paste("Event", i))
+            )
+          }))
+        )
+      )
+    )
+  }
+}
+
+#' Build a 300x10 table workload generator
+#'
+#' Creates a zero-argument function that constructs a 300-row by 10-column
+#' HTML table (~3,314 tags).
+#'
+#' @param t Named list /// Required.
+#'          Tag constructor list (`hypertext::tags` or `htmltools::tags`).
+#'
+#' @return Function taking no arguments and returning a tag tree.
+make_table_300x10 <- function(t) {
+  function() {
+    t$table(
+      class = "big-table",
+      t$thead(t$tr(lapply(paste0("Col", 1:10), t$th))),
+      t$tbody(lapply(1:300, function(r) {
+        t$tr(lapply(1:10, function(c) t$td(paste0("R", r, "C", c))))
+      }))
+    )
+  }
+}
+
+#' Build a 1,000x4 table workload generator
+#'
+#' Creates a zero-argument function that constructs a 1,000-row by 4-column
+#' HTML table (~5,008 tags).
+#'
+#' @param t Named list /// Required.
+#'          Tag constructor list (`hypertext::tags` or `htmltools::tags`).
+#'
+#' @return Function taking no arguments and returning a tag tree.
+make_table_1000x4 <- function(t) {
+  function() {
+    t$table(
+      class = "wide-table",
+      t$thead(t$tr(lapply(c("ID", "Name", "Status", "Value"), t$th))),
+      t$tbody(lapply(1:1000, function(r) {
+        t$tr(
+          t$td(as.character(r)),
+          t$td(paste0("Item ", r)),
+          t$td("OK"),
+          t$td(as.character(r * 10L))
+        )
+      }))
+    )
+  }
+}
+
+#' Build a 5,000x100 table workload generator
+#'
+#' Creates a zero-argument function that constructs a 5,000-row by 100-column
+#' HTML table (~505,103 tags) using precomputed column and cell labels so
+#' timings isolate tag construction and rendering rather than string formatting.
+#'
+#' @param t Named list /// Required.
+#'          Tag constructor list (`hypertext::tags` or `htmltools::tags`).
+#'
+#' @return Function taking no arguments and returning a tag tree.
+make_table_5000x100 <- function(t) {
+  cols <- paste0("Col", seq_len(100L))
+  cells <- paste0("C", seq_len(100L))
+  function() {
+    t$table(
+      class = "huge-table",
+      t$thead(t$tr(lapply(cols, t$th))),
+      t$tbody(lapply(seq_len(5000L), function(r) {
+        t$tr(lapply(cells, t$td))
+      }))
+    )
+  }
+}
+
+#' Measure median elapsed time of a zero-argument function
+#'
+#' Runs one warmup call, chooses an iteration count targeting `target_sec`
+#' seconds per round, and returns the median elapsed milliseconds across
+#' `rounds` rounds.
+#'
+#' @param fn Function /// Required.
+#'           Zero-argument function to benchmark.
+#'
+#' @param target_sec Numeric scalar /// Optional.
+#'                   Target duration in seconds per measurement round.
+#'                   Defaults to `0.15`.
+#'
+#' @param rounds Integer scalar /// Optional.
+#'               Number of measurement rounds to take the median over.
+#'               Defaults to `5L`.
+#'
+#' @return Numeric scalar giving the median elapsed time in milliseconds.
+time_ms <- function(fn, target_sec = 0.15, rounds = 5L) {
+  fn()
+  gc(FALSE)
+  t0 <- proc.time()[["elapsed"]]
+  fn()
+  dt1 <- proc.time()[["elapsed"]] - t0
+  iters <- max(
+    1L,
+    min(3000L, as.integer(ceiling(target_sec / max(dt1, 1e-6))))
+  )
+  vals <- numeric(rounds)
+  for (r in seq_len(rounds)) {
+    gc(FALSE)
+    t0 <- proc.time()[["elapsed"]]
+    for (i in seq_len(iters)) fn()
+    vals[r] <- (proc.time()[["elapsed"]] - t0) * 1000 / iters
+  }
+  median(vals)
+}
+
+ht_wls <- list(
+  marketing = make_marketing(
+    hypertext::tags,
+    hypertext::tag_list,
+    hypertext::raw_html
+  ),
+  dashboard = make_dashboard(hypertext::tags),
+  table_300x10 = make_table_300x10(hypertext::tags),
+  table_1000x4 = make_table_1000x4(hypertext::tags),
+  table_5000x100 = make_table_5000x100(hypertext::tags)
+)
+
+hl_wls <- list(
+  marketing = make_marketing(
+    htmltools::tags,
+    htmltools::tagList,
+    htmltools::HTML
+  ),
+  dashboard = make_dashboard(htmltools::tags),
+  table_300x10 = make_table_300x10(htmltools::tags),
+  table_1000x4 = make_table_1000x4(htmltools::tags),
+  table_5000x100 = make_table_5000x100(htmltools::tags)
+)
+
+for (nm in names(ht_wls)) {
+  f_ht <- ht_wls[[nm]]
+  f_hl <- hl_wls[[nm]]
+  tree_ht <- f_ht()
+  tree_hl <- f_hl()
+  b_hl <- time_ms(f_hl)
+  b_ht <- time_ms(f_ht)
+  r_hl <- time_ms(function() htmltools::doRenderTags(tree_hl))
+  r_ht <- time_ms(function() hypertext::render(tree_ht))
+  e_hl <- time_ms(function() htmltools::doRenderTags(f_hl()))
+  e_ht <- time_ms(function() hypertext::render(f_ht()))
+  cat(sprintf(
+    "%-14s | build: %.2f vs %.2f ms (%.1fx) | render: %.2f vs %.3f ms (%.0fx) | e2e: %.2f vs %.2f ms (%.1fx)\n",
+    nm,
+    b_hl,
+    b_ht,
+    b_hl / b_ht,
+    r_hl,
+    r_ht,
+    r_hl / r_ht,
+    e_hl,
+    e_ht,
+    e_hl / e_ht
+  ))
+}
+```

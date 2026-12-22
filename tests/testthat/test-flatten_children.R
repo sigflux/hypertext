@@ -61,3 +61,31 @@ test_that(".flatten_children handles all-NULL input", {
   result <- hypertext:::.flatten_children(list(NULL, NULL))
   expect_equal(result, list())
 })
+
+test_that(".flatten_children handles single NULL and nested empty lists", {
+  expect_identical(hypertext:::.flatten_children(list(NULL)), list())
+  expect_identical(
+    hypertext:::.flatten_children(list(list(), list(NULL))),
+    list()
+  )
+})
+
+test_that(".flatten_children strips names from flat and unpacked lists", {
+  expect_identical(
+    hypertext:::.flatten_children(list(a = "x")),
+    list("x")
+  )
+  expect_identical(
+    hypertext:::.flatten_children(list(list(a = "x", b = "y"))),
+    list("x", "y")
+  )
+})
+
+test_that(".flatten_children preserves S3 list objects", {
+  tl <- tag_list(tags$p("a"), tags$p("b"))
+  custom <- structure(list(label = "hi"), class = "my_widget")
+  result <- hypertext:::.flatten_children(list(tl, custom))
+  expect_length(result, 2L)
+  expect_s3_class(result[[1]], "hypertext.tag.list")
+  expect_s3_class(result[[2]], "my_widget")
+})

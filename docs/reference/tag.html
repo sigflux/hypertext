@@ -128,12 +128,20 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
           <div class="collapse navbar-collapse" id="navbarCollapse">
             <ul class="navbar-nav navbar-nav-scroll me-auto">
   <li class="nav-item">
+    <a class="nav-link" href="../index.html"> 
+<span class="menu-text">home</span></a>
+  </li>  
+  <li class="nav-item">
     <a class="nav-link" href="../articles/components.html"> 
 <span class="menu-text">components</span></a>
   </li>  
   <li class="nav-item">
     <a class="nav-link" href="../articles/svg.html"> 
 <span class="menu-text">svg</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../articles/benchmarks.html"> 
+<span class="menu-text">benchmarks</span></a>
   </li>  
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
@@ -221,7 +229,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="co"># web component</span></span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="fu">tag</span>(<span class="at">tag_name =</span> <span class="st">"calcite-action-bar"</span>, <span class="at">layout =</span> <span class="st">"horizontal"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>&lt;calcite-action-bar layout="horizontal"&gt;&lt;/calcite-action-bar&gt; </code></pre>
+<pre><code>&lt;calcite-action-bar layout="horizontal"&gt;&lt;/calcite-action-bar&gt;</code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># custom element with children</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">tag</span>(</span>
@@ -231,12 +239,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tag</span>(<span class="at">tag_name =</span> <span class="st">"my-card-body"</span>, <span class="st">"Content"</span>)</span>
 <span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>&lt;my-card class="shadow"&gt;&lt;my-card-header&gt;Title&lt;/my-card-header&gt;&lt;my-card-body&gt;Content&lt;/my-card-body&gt;&lt;/my-card&gt; </code></pre>
+<pre><code>&lt;my-card class="shadow"&gt;
+  &lt;my-card-header&gt;Title&lt;/my-card-header&gt;
+  &lt;my-card-body&gt;Content&lt;/my-card-body&gt;
+&lt;/my-card&gt;</code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># custom void element</span></span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="fu">tag</span>(<span class="at">tag_name =</span> <span class="st">"my-icon"</span>, <span class="at">name =</span> <span class="st">"home"</span>, <span class="at">tag_type =</span> <span class="st">"void"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>&lt;my-icon name="home" /&gt; </code></pre>
+<pre><code>&lt;my-icon name="home" /&gt;</code></pre>
 </div>
 </div>
 
