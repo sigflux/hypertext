@@ -19,11 +19,11 @@ workload.
 ::: {.table-responsive}
 | workload | tags | `htmltools` (`doRenderTags`) | `hypertext` | speedup |
 |---|---:|---:|---:|---:|
-| marketing page | ~115 | 5.06 ms | 0.18 ms | **28.7x** |
-| dashboard | ~1,365 | 55.33 ms | 2.21 ms | **25.0x** |
-| 300x10 table | ~3,314 | 134.00 ms | 10.93 ms | **12.3x** |
-| 1,000x4 table | ~5,008 | 204.00 ms | 10.71 ms | **19.1x** |
-| 5,000x100 table | ~505,103 | 127,927 ms (127.93 s) | 742 ms (0.74 s) | **172.4x** |
+| marketing page | ~115 | 4.87 ms | 0.17 ms | **29.3x** |
+| dashboard | ~1,365 | 54.00 ms | 2.01 ms | **26.8x** |
+| 300x10 table | ~3,314 | 128.00 ms | 9.59 ms | **13.3x** |
+| 1,000x4 table | ~5,008 | 186.00 ms | 8.94 ms | **20.8x** |
+| 5,000x100 table | ~505,103 | 127,927 ms (127.93 s) | 423 ms (0.42 s) | **302.4x** |
 
 : {.table-sm .table-hover .text-nowrap}
 :::
@@ -33,11 +33,11 @@ workload.
 ::: {.table-responsive}
 | workload | tags | `htmltools` | `hypertext` | speedup |
 |---|---:|---:|---:|---:|
-| marketing page | ~115 | 1.13 ms | 0.17 ms | **6.8x** |
-| dashboard | ~1,365 | 14.25 ms | 2.00 ms | **7.1x** |
-| 300x10 table | ~3,314 | 38.20 ms | 9.94 ms | **3.8x** |
-| 1,000x4 table | ~5,008 | 54.00 ms | 9.21 ms | **5.9x** |
-| 5,000x100 table | ~505,103 | 6,181 ms (6.18 s) | 379 ms (0.38 s) | **16.3x** |
+| marketing page | ~115 | 1.12 ms | 0.16 ms | **7.2x** |
+| dashboard | ~1,365 | 14.33 ms | 1.86 ms | **7.7x** |
+| 300x10 table | ~3,314 | 38.25 ms | 9.21 ms | **4.2x** |
+| 1,000x4 table | ~5,008 | 53.33 ms | 8.82 ms | **6.0x** |
+| 5,000x100 table | ~505,103 | 6,181 ms (6.18 s) | 355 ms (0.36 s) | **17.4x** |
 
 : {.table-sm .table-hover .text-nowrap}
 :::
@@ -47,11 +47,11 @@ workload.
 ::: {.table-responsive}
 | workload | tags | `htmltools::doRenderTags()` | `hypertext::render()` | speedup |
 |---|---:|---:|---:|---:|
-| marketing page | ~115 | 3.76 ms | 0.010 ms | **364x** |
-| dashboard | ~1,365 | 39.75 ms | 0.100 ms | **398x** |
-| 300x10 table | ~3,314 | 94.50 ms | 0.265 ms | **357x** |
-| 1,000x4 table | ~5,008 | 140.00 ms | 0.371 ms | **378x** |
-| 5,000x100 table | ~505,103 | 123,838 ms (123.84 s) | 79 ms (0.079 s) | **1,568x** |
+| marketing page | ~115 | 3.71 ms | 0.010 ms | **359x** |
+| dashboard | ~1,365 | 39.50 ms | 0.100 ms | **395x** |
+| 300x10 table | ~3,314 | 89.50 ms | 0.227 ms | **394x** |
+| 1,000x4 table | ~5,008 | 134.50 ms | 0.358 ms | **376x** |
+| 5,000x100 table | ~505,103 | 123,838 ms (123.84 s) | 102 ms (0.102 s) | **1,214x** |
 
 : {.table-sm .table-hover .text-nowrap}
 :::
