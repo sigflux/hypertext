@@ -9,7 +9,7 @@
 - Rewrote core internals in dependency-free C (`src/render.c`, `src/tags.c`, `src/init.c`):
   - Single-pass HTML renderer (`render()`) writing directly into a stack-backed growable buffer with inline UTF-8-safe HTML escaping (~140x–210x faster rendering than v1.4.0).
   - Direct `.External2()` tag and `tag_list()` constructors with native C trailing-comma support (now also in `tag()`) and linear O(N) child flattening (~8x–9x faster tag construction; ~15x–20x faster end-to-end on real multi-page sites, and >250x faster on wide 4,000-row tables).
-  - Vectorised C HTML escaping and shared attribute rendering for both `render()` and `print()`.
+  - Vectorised C HTML escaping, shared attribute rendering, and C pretty-printing (`print()`) reusing the same buffer and node validation (~120x–155x faster formatting than the R implementation).
 - Added John Coene (`@JohnCoene`) as a contributor for initial rendering vectorisation work (#20).
 
 ## Bug fixes & improvements
