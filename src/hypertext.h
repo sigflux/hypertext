@@ -19,6 +19,7 @@ extern SEXP ht_tag_field_names;
 
 /* C entry points registered via .Call() */
 SEXP C_render_flat(SEXP x);
+SEXP C_format_html(SEXP x, SEXP level, SEXP indent);
 SEXP C_render_attrs(SEXP attrs);
 SEXP C_escape_html(SEXP x);
 SEXP C_flatten_children(SEXP x);

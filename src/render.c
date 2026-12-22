@@ -375,6 +375,204 @@ static void write_node(ht_buf_t *b, SEXP x, int in_container) {
 }
 
 /* ------------------------------------------------------------------------- */
+/* Pretty-printing node tree walker (shared buffer, escaping, and validation)*/
+/* ------------------------------------------------------------------------- */
+
+static inline void buf_append_indent(ht_buf_t *b, int level, int indent) {
+  if (level <= 0 || indent <= 0) {
+    return;
+  }
+  size_t n = (size_t)level * (size_t)indent;
+  if (b->len + n > b->cap) {
+    buf_grow(b, n);
+  }
+  memset(b->data + b->len, ' ', n);
+  b->len += n;
+}
+
+static inline int is_container_or_tag(SEXP el) {
+  if (TYPEOF(el) != VECSXP) {
+    return 0;
+  }
+  if (!Rf_isObject(el)) {
+    return 1;
+  }
+  return has_class(el, ht_str_hypertext_tag, "hypertext.tag") ||
+         has_class(el, ht_str_hypertext_tag_list, "hypertext.tag.list") ||
+         Rf_inherits(el, "list");
+}
+
+static void format_node(ht_buf_t *b, SEXP x, int level, int indent,
+                        int in_container, int *need_nl) {
+  if (x == R_NilValue) {
+    return;
+  }
+
+  R_CheckStack();
+
+  /* 1. hypertext.tag */
+  if (TYPEOF(x) == VECSXP &&
+      has_class(x, ht_str_hypertext_tag, "hypertext.tag")) {
+    if (Rf_xlength(x) < 4) {
+      Rf_error("malformed `hypertext.tag` object");
+    }
+    SEXP tag = VECTOR_ELT(x, 0);
+    SEXP attrs = VECTOR_ELT(x, 1);
+    SEXP children = VECTOR_ELT(x, 2);
+    SEXP tag_type = VECTOR_ELT(x, 3);
+    if (TYPEOF(tag) != STRSXP || Rf_xlength(tag) != 1 ||
+        TYPEOF(tag_type) != STRSXP || Rf_xlength(tag_type) != 1 ||
+        TYPEOF(children) != VECSXP) {
+      Rf_error("malformed `hypertext.tag` object");
+    }
+    SEXP tag_s = STRING_ELT(tag, 0);
+
+    if (*need_nl) {
+      buf_append_char(b, '\n');
+    }
+    buf_append_indent(b, level, indent);
+    buf_append_char(b, '<');
+    buf_append_charsxp(b, tag_s, 0);
+    if (Rf_xlength(attrs) > 0) {
+      buf_write_attrs(b, attrs);
+    }
+
+    if (STRING_ELT(tag_type, 0) == ht_str_void) {
+      buf_append(b, " />", 3);
+      *need_nl = 1;
+      return;
+    }
+
+    buf_append_char(b, '>');
+
+    R_xlen_t n_ch = Rf_xlength(children);
+    if (n_ch == 0) {
+      buf_append(b, "</", 2);
+      buf_append_charsxp(b, tag_s, 0);
+      buf_append_char(b, '>');
+      *need_nl = 1;
+      return;
+    }
+
+    int has_nested = 0;
+    for (R_xlen_t i = 0; i < n_ch; i++) {
+      if (is_container_or_tag(VECTOR_ELT(children, i))) {
+        has_nested = 1;
+        break;
+      }
+    }
+
+    if (!has_nested) {
+      for (R_xlen_t i = 0; i < n_ch; i++) {
+        write_node(b, VECTOR_ELT(children, i), 1);
+      }
+      buf_append(b, "</", 2);
+      buf_append_charsxp(b, tag_s, 0);
+      buf_append_char(b, '>');
+      *need_nl = 1;
+      return;
+    }
+
+    int child_nl = 1;
+    for (R_xlen_t i = 0; i < n_ch; i++) {
+      format_node(b, VECTOR_ELT(children, i), level + 1, indent, 1, &child_nl);
+    }
+    buf_append_char(b, '\n');
+    buf_append_indent(b, level, indent);
+    buf_append(b, "</", 2);
+    buf_append_charsxp(b, tag_s, 0);
+    buf_append_char(b, '>');
+    *need_nl = 1;
+    return;
+  }
+
+  /* 2. hypertext.raw */
+  if (has_class(x, ht_str_hypertext_raw, "hypertext.raw")) {
+    if (*need_nl) {
+      buf_append_char(b, '\n');
+    }
+    buf_append_indent(b, level, indent);
+    if (TYPEOF(x) == STRSXP) {
+      R_xlen_t n = Rf_xlength(x);
+      for (R_xlen_t i = 0; i < n; i++) {
+        buf_append_charsxp(b, STRING_ELT(x, i), 0);
+      }
+    } else {
+      SEXP s = PROTECT(coerce_to_character(x));
+      R_xlen_t n = Rf_xlength(s);
+      for (R_xlen_t i = 0; i < n; i++) {
+        buf_append_charsxp(b, STRING_ELT(s, i), 0);
+      }
+      UNPROTECT(1);
+    }
+    *need_nl = 1;
+    return;
+  }
+
+  /* 3. hypertext.tag.list or plain list (or S3 list subclass) */
+  if (TYPEOF(x) == VECSXP &&
+      (!Rf_isObject(x) ||
+       has_class(x, ht_str_hypertext_tag_list, "hypertext.tag.list") ||
+       Rf_inherits(x, "list"))) {
+    R_xlen_t n = Rf_xlength(x);
+    for (R_xlen_t i = 0; i < n; i++) {
+      format_node(b, VECTOR_ELT(x, i), level, indent, 1, need_nl);
+    }
+    return;
+  }
+
+  /* 4. Plain character string */
+  if (TYPEOF(x) == STRSXP && !Rf_isObject(x)) {
+    R_xlen_t n = Rf_xlength(x);
+    if (n != 1) {
+      if (!in_container && n == 0) {
+        return;
+      }
+      Rf_error("text children must be length 1, got length %lld", (long long)n);
+    }
+    if (*need_nl) {
+      buf_append_char(b, '\n');
+    }
+    buf_append_indent(b, level, indent);
+    buf_append_charsxp(b, STRING_ELT(x, 0), 1);
+    *need_nl = 1;
+    return;
+  }
+
+  /* 5. Plain atomic (numeric, integer, logical, etc.) */
+  if (Rf_isVectorAtomic(x) && !Rf_isObject(x)) {
+    R_xlen_t n = Rf_xlength(x);
+    if (n != 1) {
+      Rf_error("text children must be length 1, got length %lld", (long long)n);
+    }
+    SEXP s = PROTECT(Rf_coerceVector(x, STRSXP));
+    if (*need_nl) {
+      buf_append_char(b, '\n');
+    }
+    buf_append_indent(b, level, indent);
+    buf_append_charsxp(b, STRING_ELT(s, 0), 1);
+    UNPROTECT(1);
+    *need_nl = 1;
+    return;
+  }
+
+  /* 6. Other S3 scalar objects (e.g., Date, factor, POSIXct, I()) */
+  SEXP s = PROTECT(coerce_to_character(x));
+  if (TYPEOF(s) != STRSXP || Rf_xlength(s) != 1) {
+    Rf_error("rendered child must be a length-1 character vector, got %s of "
+             "length %lld",
+             Rf_type2char(TYPEOF(s)), (long long)Rf_xlength(s));
+  }
+  if (*need_nl) {
+    buf_append_char(b, '\n');
+  }
+  buf_append_indent(b, level, indent);
+  buf_append_charsxp(b, STRING_ELT(s, 0), 1);
+  UNPROTECT(1);
+  *need_nl = 1;
+}
+
+/* ------------------------------------------------------------------------- */
 /* Exported .Call() entry points                                             */
 /* ------------------------------------------------------------------------- */
 
@@ -382,6 +580,22 @@ SEXP C_render_flat(SEXP x) {
   ht_buf_t buf;
   buf_init(&buf);
   write_node(&buf, x, 0);
+  return buf_finish(&buf);
+}
+
+SEXP C_format_html(SEXP x, SEXP level_sexp, SEXP indent_sexp) {
+  int level = Rf_asInteger(level_sexp);
+  if (level == NA_INTEGER || level < 0) {
+    level = 0;
+  }
+  int indent = Rf_asInteger(indent_sexp);
+  if (indent == NA_INTEGER || indent < 0) {
+    indent = 2;
+  }
+  ht_buf_t buf;
+  buf_init(&buf);
+  int need_nl = 0;
+  format_node(&buf, x, level, indent, 0, &need_nl);
   return buf_finish(&buf);
 }
 

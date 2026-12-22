@@ -12,6 +12,7 @@ SEXP ht_tag_field_names = NULL;
 
 static const R_CallMethodDef CallEntries[] = {
     {"C_render_flat", (DL_FUNC)&C_render_flat, 1},
+    {"C_format_html", (DL_FUNC)&C_format_html, 3},
     {"C_render_attrs", (DL_FUNC)&C_render_attrs, 1},
     {"C_escape_html", (DL_FUNC)&C_escape_html, 1},
     {"C_flatten_children", (DL_FUNC)&C_flatten_children, 1},
